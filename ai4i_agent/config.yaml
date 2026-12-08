@@ -1,0 +1,69 @@
+# Runtime configuration for AI4Industry 2026 Offline RAG Agent.
+# All relative paths resolve against the ai4i_agent package root unless overridden
+# by AI4I_DATA_DIR / AI4I_MODEL_DIR / MODEL_PROFILE environment variables.
+
+paths:
+  data_dir: "../Buoc_E_chunks_hoan_chinh"
+  cards_dir: "cards"
+  index_dir: "index"
+  models_dir: "models"
+
+retrieval:
+  top_k_bm25: 30
+  top_k_dense: 30
+  rrf_k: 60
+  rerank_top_n: 24
+  final_top_k: 8
+  max_figure_chunks: 3
+  max_parent_words: 1500
+  max_context_tokens: 3500
+
+reasoning:
+  vllm_base_url: "http://127.0.0.1:8000/v1"
+  deadline_seconds: 68.0
+  min_voting_remaining_seconds: 20.0
+  python_timeout_seconds: 2.0
+  numeric_rel_tol: 0.02
+  max_question_chars: 4000
+
+# Single baked <=7.00B 4-bit weight set with two runtime profiles (same weights on disk)
+default_profile: "16gb_safe"
+
+profiles:
+  16gb_safe:
+    llm_model_dir: "models/llm-4bit"
+    llm_served_name: "ai4i-llm"
+    max_total_params: 7000000000
+    dtype: "float16"
+    quantization: "awq"
+    gpu_memory_utilization: 0.68
+    max_model_len: 8192
+    embed_model_dir: "models/embed"
+    embed_model_name: "Qwen/Qwen3-Embedding-0.6B"
+    embed_device: "cuda"
+    rerank_model_dir: "models/reranker"
+    rerank_model_name: "BAAI/bge-reranker-v2-m3"
+    rerank_device: "cuda"
+    rerank_max_length: 512
+    rerank_top_n: 20
+    voting_n: 3
+    max_cot_tokens: 512
+
+  24gb_high:
+    llm_model_dir: "models/llm-4bit"
+    llm_served_name: "ai4i-llm"
+    max_total_params: 7000000000
+    dtype: "float16"
+    quantization: "awq"
+    gpu_memory_utilization: 0.85
+    max_model_len: 12288
+    embed_model_dir: "models/embed"
+    embed_model_name: "BAAI/bge-m3"
+    embed_device: "cuda"
+    rerank_model_dir: "models/reranker"
+    rerank_model_name: "BAAI/bge-reranker-v2-m3"
+    rerank_device: "cuda"
+    rerank_max_length: 1024
+    rerank_top_n: 24
+    voting_n: 3
+    max_cot_tokens: 768
