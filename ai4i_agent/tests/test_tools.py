@@ -108,6 +108,10 @@ def test_python_calc_valid_multiline_and_math_import():
     assert res3["ok"] is True
     assert math.isclose(res3["value"], 5.0)
 
+    res4 = python_calc("from math import sqrt, log2\nsqrt(16) + log2(8)")
+    assert res4["ok"] is True
+    assert math.isclose(res4["value"], 7.0)
+
 
 @pytest.mark.parametrize(
     "malicious_code",
@@ -118,7 +122,11 @@ def test_python_calc_valid_multiline_and_math_import():
         "__import__('os').listdir('.')",
         "import os\nos.getcwd()",
         "10 ** 100000",
+        "n = 1000000\n2 ** n",
+        "1 << 1000000000",
         "'a' * 10000000",
+        "10000000 * 'a'",
+        "[0] * 100000000",
     ],
 )
 def test_python_calc_blocks_sandbox_escapes_and_dos(malicious_code: str):

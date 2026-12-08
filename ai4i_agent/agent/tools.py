@@ -215,6 +215,10 @@ def fiber_na(n1: float, n2: float) -> float:
 # AST whitelist & isolated subprocess sandbox for python_calc
 # ---------------------------------------------------------------------------
 
+_ALLOWED_MATH_ATTRS = {
+    name for name in dir(math) if not name.startswith("_")
+}
+
 _ALLOWED_NAMES = {
     "math", "abs", "min", "max", "round", "sum", "len", "int", "float", "str", "bool",
     "list", "tuple", "dict", "set", "range", "enumerate", "zip", "pow",
@@ -224,11 +228,7 @@ _ALLOWED_NAMES = {
     "hamming_distance", "t_bit", "t_prop", "csma_cd_max_len", "csma_ca_max_len",
     "mtbf_seconds", "efficiency_e", "nyquist_rate", "shannon_capacity",
     "asi_cycle_ms", "ethernet_efficiency", "beb_collision_prob", "fiber_na",
-}
-
-_ALLOWED_MATH_ATTRS = {
-    name for name in dir(math) if not name.startswith("_")
-}
+} | _ALLOWED_MATH_ATTRS
 
 _ALLOWED_AST_NODES = (
     ast.Module, ast.Expr, ast.Assign, ast.AugAssign, ast.AnnAssign,
@@ -239,7 +239,7 @@ _ALLOWED_AST_NODES = (
     ast.Add, ast.Sub, ast.Mult, ast.Div, ast.FloorDiv, ast.Mod, ast.Pow,
     ast.USub, ast.UAdd, ast.Not, ast.And, ast.Or,
     ast.Eq, ast.NotEq, ast.Lt, ast.LtE, ast.Gt, ast.GtE, ast.In, ast.NotIn,
-    ast.BitXor, ast.BitAnd, ast.BitOr, ast.LShift, ast.RShift, ast.Invert,
+    ast.BitXor, ast.BitAnd, ast.BitOr, ast.RShift, ast.Invert,
     ast.Attribute, ast.keyword, ast.If, ast.For,
 )
 
@@ -257,7 +257,10 @@ def _strip_benign_math_imports(code: str) -> str:
             else:
                 raise SecurityError("Disallowed import statement.")
         elif isinstance(node, ast.ImportFrom):
-            if node.module == "math":
+            if node.module == "math" and all(
+                alias.asname in (None, alias.name) and alias.name in _ALLOWED_MATH_ATTRS
+                for alias in node.names
+            ):
                 for ln in range(node.lineno, (node.end_lineno or node.lineno) + 1):
                     remove_line_nos.add(ln)
             else:
@@ -297,14 +300,17 @@ def validate_python_ast(code: str) -> ast.Module:
                 if abs(node.right.value) > 10000:
                     raise SecurityError("Exponent exceeds sandbox safety cap (10000).")
         elif isinstance(node, ast.BinOp) and isinstance(node.op, ast.Mult):
-            if (
-                isinstance(node.left, ast.Constant)
-                and isinstance(node.left.value, str)
-                and isinstance(node.right, ast.Constant)
-                and isinstance(node.right.value, int)
-                and node.right.value > 100000
-            ):
-                raise SecurityError("String repetition exceeds safety cap.")
+            for seq_side, rep_side in ((node.left, node.right), (node.right, node.left)):
+                is_seq = isinstance(seq_side, (ast.List, ast.Tuple)) or (
+                    isinstance(seq_side, ast.Constant) and isinstance(seq_side.value, (str, bytes))
+                )
+                if (
+                    is_seq
+                    and isinstance(rep_side, ast.Constant)
+                    and isinstance(rep_side.value, int)
+                    and rep_side.value > 100000
+                ):
+                    raise SecurityError("Sequence repetition exceeds safety cap (100000).")
         elif isinstance(node, ast.Call):
             if isinstance(node.func, ast.Name):
                 if node.func.id.startswith("_") or node.func.id not in _ALLOWED_NAMES:
@@ -345,12 +351,39 @@ for fn_name in _t._ALLOWED_NAMES:
     elif fn_name in math.__dict__ and not fn_name.startswith("_"):
         ns[fn_name] = math.__dict__[fn_name]
 
-# Guard large powers inside runtime too
+# Guard large powers and sequence repetitions inside runtime too
 orig_pow = pow
 def safe_pow(a, b, *args):
     if isinstance(b, (int, float)) and abs(b) > 10000:
         raise ValueError("Exponent exceeds 10000")
     return orig_pow(a, b, *args)
+
+def safe_mult(a, b):
+    if isinstance(a, (str, bytes, list, tuple)) and isinstance(b, int) and b > 100000:
+        raise ValueError("Sequence repetition exceeds 100000")
+    if isinstance(b, (str, bytes, list, tuple)) and isinstance(a, int) and a > 100000:
+        raise ValueError("Sequence repetition exceeds 100000")
+    return a * b
+
+class _RuntimeGuardTransformer(ast.NodeTransformer):
+    def visit_BinOp(self, node):
+        self.generic_visit(node)
+        if isinstance(node.op, ast.Pow):
+            return ast.copy_location(
+                ast.Call(func=ast.Name(id="_safe_pow", ctx=ast.Load()), args=[node.left, node.right], keywords=[]),
+                node,
+            )
+        if isinstance(node.op, ast.Mult):
+            return ast.copy_location(
+                ast.Call(func=ast.Name(id="_safe_mult", ctx=ast.Load()), args=[node.left, node.right], keywords=[]),
+                node,
+            )
+        return node
+
+tree = _RuntimeGuardTransformer().visit(tree)
+ast.fix_missing_locations(tree)
+ns["_safe_pow"] = safe_pow
+ns["_safe_mult"] = safe_mult
 ns["pow"] = safe_pow
 safe_builtins["pow"] = safe_pow
 

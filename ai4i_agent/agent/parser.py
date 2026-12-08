@@ -6,7 +6,8 @@ import re
 
 from agent.schemas import ParsedQuestion, QuestionType
 
-# Match both line-start and inline options: "a) 10BASE-T b) 10BASE2" or "A. ..."
+# Match line-start options first, then inline options: "a) 10BASE-T b) 10BASE2" or "A. ..."
+_LINE_OPTION_TOKEN_RE = re.compile(r"(?:^|\n)\s*([a-fA-F])[\)\.]\s+")
 _OPTION_TOKEN_RE = re.compile(r"(?:^|[\s\n])([a-fA-F])[\)\.]\s+")
 
 _NEGATION_RE = re.compile(
@@ -54,22 +55,34 @@ _CALC_OPERAND_RE = re.compile(
 _REF_RE = re.compile(r"(?:Hình|Bảng|Mục)\s+\d+(?:\.\d+)+[a-z]?", re.IGNORECASE)
 
 
+_EXPLICIT_CALC_VERB_RE = re.compile(
+    r"\btính\b|\bchèn\s+bit\b|\bnhồi\s+bit\b|\bparity\b|\bcrc\b|\bmtbf\b|\bnyquist\b|\bshannon\b|\bhamming\b|\bmất\s+bao\s+lâu\b",
+    re.IGNORECASE,
+)
+
+
+def _extract_sequential_options(matches: list[re.Match[str]]) -> list[re.Match[str]]:
+    """Find the best sequential a, b, c... run (preferring the last valid start if inline 'a)' appeared in stem)."""
+    best: list[re.Match[str]] = []
+    for idx, m in enumerate(matches):
+        if m.group(1).lower() != "a":
+            continue
+        run = [m]
+        expected_ord = ord("b")
+        for nxt in matches[idx + 1 :]:
+            if ord(nxt.group(1).lower()) == expected_ord:
+                run.append(nxt)
+                expected_ord += 1
+        if len(run) >= len(best):
+            best = run
+    return best
+
+
 def _split_stem_and_options(raw_question: str) -> tuple[str, dict[str, str]]:
     text = raw_question.strip()
-    matches = list(_OPTION_TOKEN_RE.finditer(text))
-    # Filter plausible sequential option labels starting with a/A
-    valid: list[re.Match[str]] = []
-    expected_ord = ord("a")
-    for m in matches:
-        lbl = m.group(1).lower()
-        if not valid:
-            if lbl == "a":
-                valid.append(m)
-                expected_ord = ord("b")
-        else:
-            if ord(lbl) == expected_ord:
-                valid.append(m)
-                expected_ord += 1
+    valid = _extract_sequential_options(list(_LINE_OPTION_TOKEN_RE.finditer(text)))
+    if len(valid) < 2:
+        valid = _extract_sequential_options(list(_OPTION_TOKEN_RE.finditer(text)))
 
     if len(valid) < 2:
         # Handle True/False questions without explicit a)/b) prefixes
@@ -111,7 +124,8 @@ def parse_question(raw_question: str) -> ParsedQuestion:
     num_count = len(re.findall(r"\d+(?:[.,]\d+)?", stem_for_nums))
     has_intent = bool(_CALC_INTENT_RE.search(stem))
     has_operands = bool(_CALC_OPERAND_RE.search(stem_for_nums)) or num_count >= 2
-    is_calc = bool(has_intent and has_operands and q_type != "tf" and not _CALC_TABLE_LOOKUP_RE.search(stem))
+    is_table_lookup = bool(_CALC_TABLE_LOOKUP_RE.search(stem)) and not bool(_EXPLICIT_CALC_VERB_RE.search(stem))
+    is_calc = bool(has_intent and has_operands and not is_table_lookup)
 
     refs = _REF_RE.findall(raw_question)
 
