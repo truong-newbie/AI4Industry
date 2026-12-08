@@ -27,7 +27,10 @@ def _start_mock_vllm():
         def do_POST(self):
             length = int(self.headers.get("Content-Length", 0))
             body = json.loads(self.rfile.read(length).decode("utf-8"))
-            schema_props = body.get("guided_json", {}).get("properties", {})
+            schema_props = (
+                body.get("response_format", {}).get("json_schema", {}).get("schema")
+                or body.get("guided_json", {})
+            ).get("properties", {})
             if "python_code" in schema_props:
                 content = json.dumps({
                     "reasoning": "CSMA/CA l*v < 1e8 => csma_ca_max_len(1e6)",

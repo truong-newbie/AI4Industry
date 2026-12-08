@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
@@ -15,6 +16,8 @@ from pydantic import BaseModel, Field
 from agent.pipeline import AnswerEngine
 from agent.schemas import AnswerResult, serialize_question
 from ui_app import router as ui_router
+
+logger = logging.getLogger(__name__)
 
 
 class AnswerRequest(BaseModel):
@@ -37,10 +40,13 @@ def create_app(config_path: str | None = None, load_neural: bool = True) -> Fast
     @app.get("/health")
     async def health(request: Request) -> dict[str, Any]:
         engine: AnswerEngine = request.app.state.engine
+        status = "ok" if (not load_neural or engine.retriever.neural_ready) else "degraded"
         return {
-            "status": "ok",
+            "status": status,
             "profile": engine.cfg["active_profile_name"],
             "chunks_loaded": len(engine.retriever.chunks),
+            "neural_ready": engine.retriever.neural_ready,
+            "neural_errors": engine.retriever.neural_errors,
         }
 
     @app.post("/answer", response_model=AnswerResult)
@@ -52,6 +58,7 @@ def create_app(config_path: str | None = None, load_neural: bool = True) -> Fast
         try:
             return await engine.answer_async(payload.question)
         except Exception:
+            logger.exception("Inference failed internally for question (%d chars).", len(payload.question))
             # Redact internal stack traces on API responses
             raise HTTPException(status_code=500, detail="Inference failed internally; check container logs.")
 
@@ -64,9 +71,11 @@ def _load_batch_inputs(input_path: Path) -> list[tuple[str, str]]:
         with input_path.open("r", encoding="utf-8", newline="") as f:
             for idx, row in enumerate(csv.DictReader(f), start=1):
                 qid = str(row.get("id") or idx)
+                opts_raw = (row.get("options") or "").strip()
+                parsed_opts = json.loads(opts_raw) if opts_raw.startswith(("{", "[")) else {}
                 raw = row.get("raw_question") or serialize_question(
                     row.get("question", ""),
-                    json.loads(row["options"]) if row.get("options", "").startswith("{") else {},
+                    parsed_opts,
                 )
                 rows.append((qid, raw))
         return rows

@@ -46,7 +46,6 @@ def download_all(config_path: str | None = None, allow_unpinned: bool = False) -
             repo_id=spec["repo_id"],
             revision=spec["revision"],
             local_dir=str(target_dir),
-            local_dir_use_symlinks=False,
         )
 
     llm_dir = models_root / PINNED_MODELS["llm"]["local_subdir"]

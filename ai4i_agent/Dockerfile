@@ -1,4 +1,4 @@
-ARG BASE_IMAGE=vllm/vllm-openai:v0.6.6.post1
+ARG BASE_IMAGE=vllm/vllm-openai:v0.8.5
 FROM ${BASE_IMAGE}
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -16,22 +16,22 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /app
 
 COPY requirements.txt /app/requirements.txt
-RUN pip3 install --no-cache-dir -r /app/requirements.txt
+RUN python3 -c "import importlib.metadata as m, pathlib; pkgs = ['torch', 'transformers', 'vllm']; lines = [f'{p}=={m.version(p)}' for p in pkgs if m.distributions()]; pathlib.Path('/tmp/base-constraints.txt').write_text('\n'.join(lines))" 2>/dev/null || true && \
+    pip3 install --no-cache-dir -c /tmp/base-constraints.txt -r /app/requirements.txt && \
+    useradd -m -u 10001 ai4i
 
 # Heavy static layers first so app code changes rebuild in < 2 minutes
-COPY models/ /app/models/
-COPY index/ /app/index/
-COPY data/ /app/data/
-COPY cards/ /app/cards/
+COPY --chown=ai4i:ai4i models/ /app/models/
+COPY --chown=ai4i:ai4i index/ /app/index/
+COPY --chown=ai4i:ai4i data/ /app/data/
+COPY --chown=ai4i:ai4i cards/ /app/cards/
 
-COPY pyproject.toml config.yaml run_inference.py ui_app.py entrypoint.sh /app/
-COPY agent/ /app/agent/
-COPY scripts/ /app/scripts/
+COPY --chown=ai4i:ai4i pyproject.toml config.yaml run_inference.py ui_app.py entrypoint.sh /app/
+COPY --chown=ai4i:ai4i agent/ /app/agent/
+COPY --chown=ai4i:ai4i scripts/ /app/scripts/
 
 RUN pip3 install --no-cache-dir --no-deps --no-build-isolation -e /app && \
-    chmod +x /app/entrypoint.sh && \
-    useradd -m -u 10001 ai4i && \
-    chown -R ai4i:ai4i /app
+    chmod +x /app/entrypoint.sh
 
 USER ai4i
 EXPOSE 8080

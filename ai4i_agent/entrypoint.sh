@@ -26,16 +26,22 @@ python3 -m vllm.entrypoints.openai.api_server \
 
 VLLM_PID=$!
 
+APP_PID=""
 cleanup() {
+  if [ -n "$APP_PID" ] && kill -0 "$APP_PID" 2>/dev/null; then
+    kill "$APP_PID" || true
+  fi
   if kill -0 "$VLLM_PID" 2>/dev/null; then
     kill "$VLLM_PID" || true
   fi
 }
-trap cleanup EXIT
+trap cleanup EXIT INT TERM
 
+HEALTHY=0
 for i in $(seq 1 120); do
   if curl -sf http://127.0.0.1:8000/health >/dev/null 2>&1; then
     echo "[entrypoint] vLLM healthy after ${i}s."
+    HEALTHY=1
     break
   fi
   if ! kill -0 "$VLLM_PID" 2>/dev/null; then
@@ -45,4 +51,11 @@ for i in $(seq 1 120); do
   sleep 1
 done
 
-exec "$@"
+if [ "$HEALTHY" -ne 1 ]; then
+  echo "[entrypoint] ERROR: vLLM failed healthcheck after 120s." >&2
+  exit 1
+fi
+
+"$@" &
+APP_PID=$!
+wait "$APP_PID"
