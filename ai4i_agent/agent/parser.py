@@ -1,0 +1,127 @@
+"""Regex-first question parser and decoupled router for AI4Industry 2026."""
+
+from __future__ import annotations
+
+import re
+
+from agent.schemas import ParsedQuestion, QuestionType
+
+# Match both line-start and inline options: "a) 10BASE-T b) 10BASE2" or "A. ..."
+_OPTION_TOKEN_RE = re.compile(r"(?:^|[\s\n])([a-fA-F])[\)\.]\s+")
+
+_NEGATION_RE = re.compile(
+    r"\bkhông\s+(?:đúng|chính\s+xác|thuộc)\b"
+    r"|\bngoại\s+trừ\b"
+    r"|\btrừ\s+(?:phương án|đáp án|trường hợp|câu)\b"
+    r"|\b(?:phát biểu|nhận định|câu|đáp án|ý|kết luận|khẳng định|điều)\s+nào[^.?!\n]{0,45}\b(?:sai|không\s+đúng|không\s+phải)\b",
+    re.IGNORECASE,
+)
+
+_MULTI_RE = re.compile(
+    r"\bchọn\s+(?:tất cả|các|những)\b"
+    r"|\bnhững\s+(?:phát biểu|đáp án|ý|câu|nhận định)\s+nào\b"
+    r"|\b(?:các|những)\s+(?:phương án|đáp án|khẳng định|phát biểu)\s+(?:đúng|sai)\b"
+    r"|\bnhiều\s+đáp\s+án\b",
+    re.IGNORECASE,
+)
+
+_TF_RE = re.compile(r"\bđúng\s*/\s*sai\b|\bđúng\s+hay\s+sai\b|\btrue\s*/\s*false\b", re.IGNORECASE)
+
+_COMPOUND_OPT_RE = re.compile(
+    r"\bcả\s+[a-d]\s*(?:và|,)\s*[a-d]\b|\btất\s+cả\s+(?:các|những)?\s*(?:phương án|đáp án|ý trên)?\b",
+    re.IGNORECASE,
+)
+
+_CALC_INTENT_RE = re.compile(
+    r"(?:^|\.\s*|,\s*)(?:hãy\s+)?tính\b"
+    r"|\btính\s+(?:thời gian|tốc độ|hiệu suất|chiều dài|dung lượng|chu kỳ|phần dư|giá trị|tổng|tỉ lệ|bit|khoảng cách)\b"
+    r"|\b(?:bằng|xấp xỉ|đạt|chiếm|nhỏ hơn|lớn hơn)\s+bao\s+nhiêu\b"
+    r"|\b(?:tối đa|tối thiểu|thời gian|chiều dài|tốc độ|hiệu suất|dung lượng|chu kỳ|xác suất|phần dư)\b[^?\n]{0,40}\b(?:là bao nhiêu|bằng mấy|bằng bao nhiêu)\b"
+    r"|\bmất\s+bao\s+lâu\b|\bbị\s+giới\s+hạn\s+dưới\s+mức\s+nào\b|\bnằm\s+dưới\s+mức\s+nào\b"
+    r"|\b(?:chèn\s+bit|nhồi\s+bit|parity|tính\s+crc|phần dư\s+crc|chia\s+crc|mtbf|nyquist|shannon|khoảng\s+cách\s+hamming)\b",
+    re.IGNORECASE,
+)
+
+_CALC_TABLE_LOOKUP_RE = re.compile(r"\b(?:theo\s+)?bảng\s+\d+(?:\.\d+)*\b", re.IGNORECASE)
+_REF_NUM_STRIP_RE = re.compile(r"\b(?:hình|bảng|mục|chương|tr\.?|trang)\s*\d+(?:\.\d+)*[a-z]?", re.IGNORECASE)
+
+_CALC_OPERAND_RE = re.compile(
+    r"(?:\b[01]{4,}\b)"  # binary sequence like 110101, 0111111
+    r"|(?:\d+(?:[.,]\d+)?\s*(?:mbit/s|kbit/s|bit/s|kbps|mbps|hz|khz|mhz|µs|us|ms|ns|km|m\b|byte|bit\b|mức|slave|trạm|bức điện|dB))",
+    re.IGNORECASE,
+)
+
+_REF_RE = re.compile(r"(?:Hình|Bảng|Mục)\s+\d+(?:\.\d+)+[a-z]?", re.IGNORECASE)
+
+
+def _split_stem_and_options(raw_question: str) -> tuple[str, dict[str, str]]:
+    text = raw_question.strip()
+    matches = list(_OPTION_TOKEN_RE.finditer(text))
+    # Filter plausible sequential option labels starting with a/A
+    valid: list[re.Match[str]] = []
+    expected_ord = ord("a")
+    for m in matches:
+        lbl = m.group(1).lower()
+        if not valid:
+            if lbl == "a":
+                valid.append(m)
+                expected_ord = ord("b")
+        else:
+            if ord(lbl) == expected_ord:
+                valid.append(m)
+                expected_ord += 1
+
+    if len(valid) < 2:
+        # Handle True/False questions without explicit a)/b) prefixes
+        if _TF_RE.search(text):
+            return text, {"a": "Đúng", "b": "Sai"}
+        return text, {}
+
+    stem = text[: valid[0].start()].strip()
+    options: dict[str, str] = {}
+    for i, m in enumerate(valid):
+        key = m.group(1).lower()
+        start = m.end()
+        end = valid[i + 1].start() if i + 1 < len(valid) else len(text)
+        options[key] = text[start:end].strip().rstrip(";")
+    return stem, options
+
+
+def parse_question(raw_question: str) -> ParsedQuestion:
+    """Parse raw question text into structured ParsedQuestion with decoupled is_calc and type."""
+    stem, options = _split_stem_and_options(raw_question)
+
+    has_neg = bool(_NEGATION_RE.search(stem))
+    is_multi = bool(_MULTI_RE.search(stem))
+    is_tf = (len(options) == 2 and set(options.values()) == {"Đúng", "Sai"}) or bool(_TF_RE.search(stem))
+    has_compound = any(_COMPOUND_OPT_RE.search(v) for v in options.values())
+
+    q_type: QuestionType
+    if is_multi:
+        q_type = "multi"
+    elif is_tf and len(options) <= 2:
+        q_type = "tf"
+    elif has_neg:
+        q_type = "single_negated"
+    else:
+        q_type = "single"
+
+    # Gate is_calc on having BOTH calculation intent AND numeric/binary/unit operands (excluding section/table numbers)
+    stem_for_nums = _REF_NUM_STRIP_RE.sub("", stem)
+    num_count = len(re.findall(r"\d+(?:[.,]\d+)?", stem_for_nums))
+    has_intent = bool(_CALC_INTENT_RE.search(stem))
+    has_operands = bool(_CALC_OPERAND_RE.search(stem_for_nums)) or num_count >= 2
+    is_calc = bool(has_intent and has_operands and q_type != "tf" and not _CALC_TABLE_LOOKUP_RE.search(stem))
+
+    refs = _REF_RE.findall(raw_question)
+
+    return ParsedQuestion(
+        raw_question=raw_question.strip(),
+        stem=stem,
+        options=options,
+        type=q_type,
+        is_calc=is_calc,
+        has_negation_cue=has_neg,
+        has_compound_option=has_compound,
+        refs_mentioned=refs,
+    )

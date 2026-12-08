@@ -1,0 +1,128 @@
+"""Tests for parser edge cases, SI/bitstring matching, and end-to-end watchdog cancellation."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+from agent.aggregator import AnytimeAggregator, can_early_return
+from agent.parser import parse_question
+from agent.reasoner import VLLMReasoner, match_calc_to_option
+from agent.schemas import AnswerResult, Citation, ParsedQuestion, RetrievalResult, load_config
+
+
+def test_parser_inline_options_negation_and_calc_gating():
+    # Inline options from PhoBien_TheLe slide
+    q1 = "Chuẩn mạng nào sử dụng cấu trúc hình sao và cáp xoắn cặp? a) 10BASE-T b) 10BASE2 c) 10BASE5 d) Token Ring"
+    p1 = parse_question(q1)
+    assert p1.type == "single"
+    assert p1.is_calc is False
+    assert p1.options == {"a": "10BASE-T", "b": "10BASE2", "c": "10BASE5", "d": "Token Ring"}
+
+    # Technical term "sai lệch" must NOT trigger single_negated; "kbit/s" alone must NOT trigger is_calc
+    q2 = "Mạng Foundation Fieldbus H1 tốc độ 31,25 kbit/s chống sai lệch truyền dẫn bằng chuẩn nào?\na) IEC 61158-2\nb) RS-232\nc) Token Ring\nd) AS-i"
+    p2 = parse_question(q2)
+    assert p2.type == "single"
+    assert p2.has_negation_cue is False
+    assert p2.is_calc is False
+
+    # Genuine phrase negation
+    q3 = "Phát biểu nào sau đây SAI về PROFIBUS-DP?\na) Dùng truyền thông chu kỳ\nb) Tốc độ tới 12 Mbit/s\nc) Luôn dùng cáp quang bắt buộc\nd) Hỗ trợ Master/Slave"
+    p3 = parse_question(q3)
+    assert p3.type == "single_negated"
+    assert p3.has_negation_cue is True
+
+    # Hybrid calc + multi-select
+    q4 = "Với tốc độ 1 Mbit/s và CSMA/CA, hãy tính và chọn TẤT CẢ các khẳng định đúng:\na) T_B = 1 µs\nb) Chiều dài dây tối đa 100 m\nc) Bắt buộc khung tối thiểu 64 byte\nd) Không phụ thuộc k"
+    p4 = parse_question(q4)
+    assert p4.type == "multi"
+    assert p4.is_calc is True
+
+
+def test_deterministic_si_and_bitstring_matcher():
+    opts = {"a": "3,2 ms", "b": "4,95 ms", "c": "6,45 ms", "d": "10 ms"}
+    # python_calc returns seconds (0.00495) while option is in ms ("4,95 ms")
+    assert match_calc_to_option(0.00495, opts, unit_hint="s") == ["b"]
+
+    bit_opts = {"a": "01111111", "b": "01111101", "c": "11111101", "d": "00111101"}
+    assert match_calc_to_option("01111101", bit_opts) == ["b"]
+
+
+def test_guarded_early_return_blocks_typo_traps():
+    pq = parse_question("Token Ring sử dụng chuẩn IEEE nào?\na) 802.4\nb) 802.5\nc) 802.3\nd) 802.11")
+    ctx = "Token Ring (chuẩn IEEE 802.4) [Ghi chú] Sách ghi Token Ring là 802.4 nhưng thực tế là 802.5."
+    ret_typo = RetrievalResult(context_text=ctx, chunk_ids=["c0128"], has_book_typo_note=True)
+    fb = AnswerResult(answer=["a"], evidence="Token Ring (chuẩn IEEE 802.4)", confidence="high")
+    assert can_early_return(pq, ret_typo, fb) is False
+
+    ret_clean = RetrievalResult(context_text=ctx, chunk_ids=["c0128"], has_book_typo_note=False)
+    assert can_early_return(pq, ret_clean, fb) is True
+
+
+def test_end_to_end_watchdog_returns_fallback_and_cancels_slow_voting():
+    seen_calls: list[int] = []
+
+    class _MockVLLMHandler(BaseHTTPRequestHandler):
+        def do_POST(self):
+            length = int(self.headers.get("Content-Length", 0))
+            body = json.loads(self.rfile.read(length).decode("utf-8"))
+            n = body.get("n", 1)
+            seen_calls.append(n)
+            if n == 1:
+                # Fast fallback succeeds quickly
+                resp = {
+                    "choices": [{
+                        "message": {
+                            "content": json.dumps({
+                                "reasoning": "Fallback match",
+                                "chunk_id": "c0128",
+                                "evidence": "Token Ring (chuẩn IEEE 802.4)",
+                                "confidence": "medium",
+                                "answer": ["a"],
+                            })
+                        }
+                    }]
+                }
+                raw = json.dumps(resp).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(raw)))
+                self.end_headers()
+                self.wfile.write(raw)
+            else:
+                # Slow n=3 voting triggers watchdog
+                time.sleep(3.0)
+
+        def log_message(self, format, *args):
+            return
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), _MockVLLMHandler)
+    port = server.server_address[1]
+    t = threading.Thread(target=server.serve_forever, daemon=True)
+    t.start()
+    try:
+        cfg = load_config()
+        cfg["reasoning"]["vllm_base_url"] = f"http://127.0.0.1:{port}/v1"
+        cfg["reasoning"]["deadline_seconds"] = 1.4
+        cfg["reasoning"]["min_voting_remaining_seconds"] = 0.2
+        reasoner = VLLMReasoner(cfg)
+        agg = AnytimeAggregator(reasoner, cfg)
+
+        pq = parse_question("Phát biểu nào đúng?\na) Ý A\nb) Ý B\nc) Ý C\nd) Ý D")
+        pq.has_negation_cue = True  # block early return so n=3 triggers
+        pq.type = "single"
+        ret = RetrievalResult(context_text="Ngữ cảnh ngắn", chunk_ids=["c0001"], citations=[Citation(chunk_id="c0001", citation="tr.1")])
+
+        t0 = time.monotonic()
+        res = asyncio.run(agg.solve_with_watchdog(pq, ret, start_monotonic=t0))
+        elapsed = time.monotonic() - t0
+        assert res.used_fallback is True
+        assert res.answer == ["a"]
+        assert elapsed < 2.2
+        assert seen_calls == [1, 3]
+    finally:
+        server.shutdown()
+        server.server_close()
