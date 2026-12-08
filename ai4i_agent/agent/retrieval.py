@@ -128,8 +128,16 @@ class HybridRetriever:
         self.bm25s_retriever = None
         pure_path = index_dir / "bm25" / "pure_bm25.pkl"
         if pure_path.exists():
+            class _CompatUnpickler(pickle.Unpickler):
+                def find_class(self, module: str, name: str) -> Any:
+                    if module == "__main__" and name == "PurePythonBM25":
+                        from index.build_index import PurePythonBM25
+
+                        return PurePythonBM25
+                    return super().find_class(module, name)
+
             with pure_path.open("rb") as f:
-                self.pure_bm25 = pickle.load(f)
+                self.pure_bm25 = _CompatUnpickler(f).load()
         bm25s_path = index_dir / "bm25" / "bm25s_store"
         if bm25s_path.exists():
             try:

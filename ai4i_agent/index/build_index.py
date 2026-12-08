@@ -134,7 +134,12 @@ def build_indexes(config_path: str | None = None, lexical_only: bool = False) ->
     # 1. BM25 index (prefer bm25s if available, always write pure-python fallback index too)
     bm25_texts = [build_bm25_text(c) for c in chunks]
     docs_tokens = [tokenize_vi(t) for t in bm25_texts]
-    pure_bm25 = PurePythonBM25(docs_tokens)
+    try:
+        from index.build_index import PurePythonBM25 as _PkgPurePythonBM25
+    except ImportError:
+        _PkgPurePythonBM25 = PurePythonBM25
+    _PkgPurePythonBM25.__module__ = "index.build_index"
+    pure_bm25 = _PkgPurePythonBM25(docs_tokens)
     with (bm25_dir / "pure_bm25.pkl").open("wb") as f:
         pickle.dump(pure_bm25, f)
 
@@ -155,12 +160,17 @@ def build_indexes(config_path: str | None = None, lexical_only: bool = False) ->
         try:
             import faiss  # type: ignore
             import numpy as np
+            import torch  # type: ignore
             from sentence_transformers import SentenceTransformer  # type: ignore
 
             profile = cfg["active_profile"]
             local_dir = Path(profile["embed_model_dir"])
             model_source = str(local_dir) if local_dir.exists() else profile["embed_model_name"]
-            model = SentenceTransformer(model_source, device=profile.get("embed_device", "cpu"))
+            device = profile.get("embed_device", "cpu")
+            if device.startswith("cuda") and not torch.cuda.is_available():
+                print("[build_index] CUDA not available; falling back to CPU for embeddings.")
+                device = "cpu"
+            model = SentenceTransformer(model_source, device=device, trust_remote_code=False)
             dense_texts = [build_dense_text(c) for c in chunks]
             embs = model.encode(dense_texts, normalize_embeddings=True, batch_size=32, show_progress_bar=False)
             embs_np = np.asarray(embs, dtype="float32")
