@@ -1,0 +1,104 @@
+"""End-to-end stratified evaluation runner for AI4Industry 2026."""
+
+from __future__ import annotations
+
+import argparse
+import json
+from collections import defaultdict
+from pathlib import Path
+
+from agent.pipeline import AnswerEngine
+from agent.schemas import serialize_question
+
+
+def run_evaluation(
+    dev_path: str | Path,
+    config_path: str | Path | None = None,
+    out_path: str | Path | None = None,
+    limit: int | None = None,
+) -> dict:
+    engine = AnswerEngine(config_path=config_path, load_neural=True)
+    engine.warmup()
+
+    items = [json.loads(l) for l in Path(dev_path).read_text(encoding="utf-8").splitlines() if l.strip()]
+    if limit is not None:
+        items = items[:limit]
+
+    records = []
+    buckets: dict[str, list[bool]] = defaultdict(list)
+    latencies: list[float] = []
+    fallback_count = 0
+    retrieval_hits = 0
+
+    for item in items:
+        raw = serialize_question(item["question"], item["options"])
+        res = engine.answer(raw)
+        pred = sorted(a.lower() for a in res.answer)
+        gold = sorted(a.lower() for a in item["answer"])
+        ok = pred == gold
+
+        buckets["overall"].append(ok)
+        buckets[f"type:{item.get('type', 'single')}"].append(ok)
+        if item.get("is_calc"):
+            buckets["is_calc"].append(ok)
+        if item.get("is_book_typo"):
+            buckets["is_book_typo"].append(ok)
+
+        gold_chunks = set(item.get("gold_chunk_ids", []))
+        got_chunks = {c.chunk_id for c in res.citations}
+        ret_hit = bool(gold_chunks & got_chunks) if gold_chunks else True
+        if ret_hit:
+            retrieval_hits += 1
+
+        if res.used_fallback:
+            fallback_count += 1
+        latencies.append(res.latency_s)
+
+        records.append({
+            "id": item["id"],
+            "correct": ok,
+            "pred": pred,
+            "gold": gold,
+            "retrieval_hit": ret_hit,
+            "latency_s": res.latency_s,
+            "used_fallback": res.used_fallback,
+            "question_type_pred": res.question_type,
+            "question_type_gold": item.get("type"),
+            "is_calc_pred": res.is_calc,
+            "is_calc_gold": item.get("is_calc"),
+            "python_trace": res.python_trace,
+            "citations": [c.chunk_id for c in res.citations],
+        })
+
+    if out_path:
+        out_p = Path(out_path)
+        out_p.parent.mkdir(parents=True, exist_ok=True)
+        out_p.write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in records) + "\n", encoding="utf-8")
+
+    lat_s = sorted(latencies)
+    n = max(1, len(items))
+    summary = {
+        "total": len(items),
+        "retrieval_hit_rate": round(retrieval_hits / n, 4),
+        "fallback_rate": round(fallback_count / n, 4),
+        "p50_latency_s": round(lat_s[len(lat_s) // 2], 3) if lat_s else 0.0,
+        "p95_latency_s": round(lat_s[int(0.95 * (len(lat_s) - 1))], 3) if lat_s else 0.0,
+        "max_latency_s": round(max(lat_s), 3) if lat_s else 0.0,
+        "accuracy_by_bucket": {k: round(sum(v) / len(v), 4) for k, v in sorted(buckets.items())},
+    }
+    return summary
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Run full end-to-end evaluation on dev.jsonl.")
+    parser.add_argument("--dev", required=True)
+    parser.add_argument("--config", default=None)
+    parser.add_argument("--out", default=None)
+    parser.add_argument("--limit", type=int, default=None)
+    args = parser.parse_args()
+    summary = run_evaluation(args.dev, args.config, args.out, args.limit)
+    print(json.dumps(summary, ensure_ascii=False, indent=2))
+
+
+if __name__ == "__main__":
+    main()
