@@ -1,0 +1,516 @@
+[
+  {
+    "chunk_id": "c0113",
+    "table_ids": [
+      "2.1"
+    ],
+    "bang_key": "2.1",
+    "section": "Chương 2: Cơ sở kỹ thuật › 2.4 Kiến trúc giao thức › 2.4.6 Chuẩn MMS",
+    "page_print": [
+      "53",
+      "53"
+    ],
+    "page_pdf": [
+      68,
+      68
+    ],
+    "citation": "Hoàng Minh Sơn, Mạng truyền thông công nghiệp, tr. 53 (PDF 68)",
+    "context_note": "",
+    "verify_note": "",
+    "text": "*Bảng 2.1:* Tổng quan các dịch vụ MMS cơ bản\n\n| Nhóm dịch vụ | Mô tả tóm tắt các dịch vụ | Ví dụ |\n|---|---|---|\n| Environment and General Management Services | Khởi tạo/Kết thúc các quan hệ truyền thông | - Initiate<br>- Abort |\n| VMD Support Services | Thông tin về trạng thái của một thiết bị ảo, về các đặc tính, thông số và đối tượng của nó | - Status<br>- UnsolicitedStatus<br>- Identity |\n| Domain Management Services | Tạo lập, nạp lên/nạp xuống và xóa Domain | - InitiateDownloadSequence<br>- DownloadSegment<br>- InitiateUploadSequence<br>- UploadSegment<br>- RequestDomainDownload<br>- RequestDomainUpload |\n| Program Invocation Management Services | Tạo lập, xóa và kiểm soát Program Invocation | - CreateProgramInvocation<br>- Start<br>- Stop<br>- Resume<br>- Reset |\n| Variable Access Services | Truy nhập các biến của một VMD | - Read<br>- Write |\n| Semaphore Management Services | Đồng bộ hóa việc truy nhập cạnh tranh tài nguyên của VMD | - DefineSemaphore<br>- DelelteSemaphore<br>- ReportSemaphoreStatus |\n| Operator Communication Services | Hỗ trợ việc giao tiếp với một trạm thao tác | - Input<br>- Output |\n| Event Management Services | Xử lý sự kiện, sự cố | - AlterEventCondition Monitoring<br>- EventNofification<br>- AcknowledgeEvent Notification |\n| Journal Management Services | Ghi biên bản các sự kiện và thông tin | - InitiateJournal<br>- ReportJournalStatus |"
+  },
+  {
+    "chunk_id": "c0151",
+    "table_ids": [],
+    "bang_key": "",
+    "section": "Chương 2: Cơ sở kỹ thuật › 2.6 Bảo toàn dữ liệu › 2.6.1 Đặt vấn đề › Hiệu suất truyền dữ liệu",
+    "page_print": [
+      "69",
+      "69"
+    ],
+    "page_pdf": [
+      84,
+      84
+    ],
+    "citation": "Hoàng Minh Sơn, Mạng truyền thông công nghiệp, tr. 69 (PDF 84)",
+    "context_note": "",
+    "verify_note": "",
+    "text": "*Ví dụ 1:*\n\n| | | |\n|---|---|---|\n| $m$ = | 8 bit | |\n| $n$ = | 11 bit | (1 bit đầu + 8 bit dữ liệu + 1 bit chẵn lẻ+ 1 bit cuối) |\n| $p$ = | $10^{-3}$ | |\n\nHiệu suất truyền dữ liệu $E$ = 0,72."
+  },
+  {
+    "chunk_id": "c0152",
+    "table_ids": [],
+    "bang_key": "",
+    "section": "Chương 2: Cơ sở kỹ thuật › 2.6 Bảo toàn dữ liệu › 2.6.1 Đặt vấn đề › Hiệu suất truyền dữ liệu",
+    "page_print": [
+      "69",
+      "69"
+    ],
+    "page_pdf": [
+      84,
+      84
+    ],
+    "citation": "Hoàng Minh Sơn, Mạng truyền thông công nghiệp, tr. 69 (PDF 84)",
+    "context_note": "",
+    "verify_note": "",
+    "text": "*Ví dụ 2:*\n\n| | | |\n|---|---|---|\n| $m$ = | 8 bit | |\n| $n$ = | 24 bit | (4 bit đầu + 8 bit dữ liệu + 8 bit CRC + 4 bit cuối) |\n| $p$ = | $10^{-3}$ | |\n\nHiệu suất truyền dữ liệu $E$ = 0,325."
+  },
+  {
+    "chunk_id": "c0153",
+    "table_ids": [],
+    "bang_key": "",
+    "section": "Chương 2: Cơ sở kỹ thuật › 2.6 Bảo toàn dữ liệu › 2.6.1 Đặt vấn đề › Hiệu suất truyền dữ liệu",
+    "page_print": [
+      "69",
+      "69"
+    ],
+    "page_pdf": [
+      84,
+      84
+    ],
+    "citation": "Hoàng Minh Sơn, Mạng truyền thông công nghiệp, tr. 69 (PDF 84)",
+    "context_note": "",
+    "verify_note": "",
+    "text": "*Ví dụ 3:*\n\n| | | |\n|---|---|---|\n| $m$ = | 8 bit | |\n| $n$ = | 19 bit | (4 start bit + 8 bit dữ liệu + 3 bit CRC + 4 stop bit) |\n| $p$ = | $10^{-3}$ | |\n\nHiệu suất truyền dữ liệu $E$ = 0,413."
+  },
+  {
+    "chunk_id": "c0205",
+    "table_ids": [
+      "2.2"
+    ],
+    "bang_key": "2.2",
+    "section": "Chương 2: Cơ sở kỹ thuật › 2.8 Kỹ thuật truyền dẫn › 2.8.2 RS-232 › Đặc tính điện học",
+    "page_print": [
+      "87",
+      "87"
+    ],
+    "page_pdf": [
+      102,
+      102
+    ],
+    "citation": "Hoàng Minh Sơn, Mạng truyền thông công nghiệp, tr. 87 (PDF 102)",
+    "context_note": "",
+    "verify_note": "",
+    "text": "*Bảng 2.2:* Tóm tắt các thông số quan trọng của RS-232\n\n| Thông số | Điều kiện | Tối thiểu | Tối đa |\n|---|---|---|---|\n| Điện áp đầu ra hở mạch | | | 25V |\n| Điện áp đầu ra khi có tải | 3kΩ ≤ R<sub>L</sub> ≤ 7kΩ | 5V | 15V |\n| Trở kháng đầu ra khi cắt nguồn | -2V ≤ V<sub>O</sub> ≤ 2V | | 300Ω |\n| Dòng ra ngắn mạch | | | 500mA |\n| Điện dung tải | | | 2500pF |\n| Trở kháng đầu vào | 3V ≤ V<sub>I</sub> ≤ 25V | 3kΩ | 7kΩ |\n| Ngưỡng cho giá trị logic 0 | | | 3V |\n| Ngưỡng cho giá trị logic 1 | | -3V | |"
+  },
+  {
+    "chunk_id": "c0213",
+    "table_ids": [
+      "2.3"
+    ],
+    "bang_key": "2.3",
+    "section": "Chương 2: Cơ sở kỹ thuật › 2.8 Kỹ thuật truyền dẫn › 2.8.3 RS-422",
+    "page_print": [
+      "90",
+      "90"
+    ],
+    "page_pdf": [
+      105,
+      105
+    ],
+    "citation": "Hoàng Minh Sơn, Mạng truyền thông công nghiệp, tr. 90 (PDF 105)",
+    "context_note": "",
+    "verify_note": "",
+    "text": "*Bảng 2.3:* Tóm tắt các thông số quan trọng của RS-422\n\n| Thông số | Điều kiện | Tối thiểu | Tối đa |\n|---|---|---|---|\n| Điện áp đầu ra hở mạch | | | ±10V |\n| Điện áp đầu ra khi có tải | R<sub>T</sub> = 100Ω | ±2 V | |\n| Trở kháng đầu ra | | | 100Ω |\n| Dòng ra ngắn mạch | | | ±150mA |\n| Thời gian quá độ đầu ra | R<sub>T</sub> = 100Ω | | 10% T<sub>B</sub>* |\n| Điện áp chế độ chung đầu ra V<sub>OC</sub> | R<sub>T</sub> = 100Ω | | ±3V |\n| Độ nhạy cảm đầu vào | -7V ≤ VCM ≤ 7V | | ±200mV |\n| Điện áp chế độ chung V<sub>CM</sub> | | -7V | 7V |\n| Trở kháng đầu vào | | 4kΩ | |"
+  },
+  {
+    "chunk_id": "c0216",
+    "table_ids": [
+      "2.4"
+    ],
+    "bang_key": "2.4",
+    "section": "Chương 2: Cơ sở kỹ thuật › 2.8 Kỹ thuật truyền dẫn › 2.8.4 RS-485 › Đặc tính điện học",
+    "page_print": [
+      "91",
+      "91"
+    ],
+    "page_pdf": [
+      106,
+      106
+    ],
+    "citation": "Hoàng Minh Sơn, Mạng truyền thông công nghiệp, tr. 91 (PDF 106)",
+    "context_note": "",
+    "verify_note": "",
+    "text": "*Bảng 2.4:* Tóm tắt các thông số quan trọng của RS-485\n\n| Thông số | Điều kiện | Tối thiểu | Tối đa |\n|---|---|---|---|\n| Điện áp đầu ra hở mạch | | ±1,5V | ±6V |\n| Điện áp đầu ra khi có tải | R<sub>LOAD</sub> = 54Ω | ±1,5V | ±5V |\n| Dòng ra ngắn mạch | | | ±250mA |\n| Thời gian quá độ đầu ra | R<sub>LOAD</sub> = 54Ω<br>C<sub>LOAD</sub> = 54pF | | 30% T<sub>B</sub>* |\n| Điện áp chế độ chung đầu ra V<sub>OC</sub> | R<sub>LOAD</sub> = 54Ω | -1V | 3V |\n| Độ nhạy cảm đầu vào | -7V ≤ V<sub>CM</sub> ≤ 12V | | ±200mV |\n| Điện áp chế độ chung V<sub>CM</sub> | | -7V | 12V |\n| Trở kháng đầu vào | | 12kΩ | |"
+  },
+  {
+    "chunk_id": "c0237",
+    "table_ids": [
+      "2.5"
+    ],
+    "bang_key": "2.5",
+    "section": "Chương 2: Cơ sở kỹ thuật › 2.8 Kỹ thuật truyền dẫn › 2.8.5 MBP (IEC 1158-2)",
+    "page_print": [
+      "99",
+      "99"
+    ],
+    "page_pdf": [
+      114,
+      114
+    ],
+    "citation": "Hoàng Minh Sơn, Mạng truyền thông công nghiệp, tr. 99 (PDF 114)",
+    "context_note": "",
+    "verify_note": "",
+    "text": "*Bảng 2.5:* Một số đặc tính của MBP theo chuẩn IEC 1158-2\n\n| | |\n|---|---|\n| Chế độ truyền | Đồng bộ |\n| Mã hóa bit | Manchester code |\n| Tốc độ truyền | 31,25 kbit/s |\n| Cáp truyền | Hai đôi dây xoắn STP |\n| Cung cấp nguồn từ xa | Tùy chọn, sử dụng đường dây tải dữ liệu |\n| Mức bảo vệ cháy nổ | EEx ia/ib và EEx d/m/p/q |\n| Topology | Đường thẳng, cây, hình sao hoặc phối hợp |\n| Số trạm | Tối đa 32 trong một đoạn, tổng cộng tối đa 126 |\n| Số bộ lặp | Tối đa 4 bộ lặp |"
+  },
+  {
+    "chunk_id": "c0239",
+    "table_ids": [
+      "2.6"
+    ],
+    "bang_key": "2.6",
+    "section": "Chương 2: Cơ sở kỹ thuật › 2.8 Kỹ thuật truyền dẫn › 2.8.5 MBP (IEC 1158-2)",
+    "page_print": [
+      "99",
+      "99"
+    ],
+    "page_pdf": [
+      114,
+      114
+    ],
+    "citation": "Hoàng Minh Sơn, Mạng truyền thông công nghiệp, tr. 99 (PDF 114)",
+    "context_note": "",
+    "verify_note": "",
+    "text": "*Bảng 2.6:* Một số bộ cung cấp nguồn chuẩn theo IEC 1158-2\n\n| Kiểu | Mức an toàn riêng | Điện thế | Dòng tối đa | Công suất | Số trạm |\n|---|---|---|---|---|---|\n| I | EEx ia/ib IIC | 13,5V | 110mA | 1.8W | 9 |\n| II | EEx ib IIC | 13,5V | 110mA | 1.8W | 9 |\n| III | EEx ib IIB | 13,5V | 250mA | 4.2W | 22 |\n| IV | Không | 24V | 500mA | 12W | 32 |"
+  },
+  {
+    "chunk_id": "c0241",
+    "table_ids": [
+      "2.7"
+    ],
+    "bang_key": "2.7",
+    "section": "Chương 2: Cơ sở kỹ thuật › 2.8 Kỹ thuật truyền dẫn › 2.8.5 MBP (IEC 1158-2)",
+    "page_print": [
+      "100",
+      "100"
+    ],
+    "page_pdf": [
+      115,
+      115
+    ],
+    "citation": "Hoàng Minh Sơn, Mạng truyền thông công nghiệp, tr. 100 (PDF 115)",
+    "context_note": "",
+    "verify_note": "",
+    "text": "*Bảng 2.7:* Chiều dài cáp dẫn theo IEC 1158-2\n\n| Bộ cung cấp nguồn | Kiểu I | Kiểu II | Kiểu III | Kiểu IV | Kiểu IV | Kiểu IV |\n|---|---|---|---|---|---|---|\n| Điện thế (V) | 13,5 | 13,5 | 13,5 | 24 | 24 | 24 |\n| Tổng dòng tiêu hao tối đa (mA) | 110 | 110 | 250 | 110 | 250 | 500 |\n| Chiều dài tối đa (m) tiết diện 0,8 mm² | 900 | 900 | 400 | 1900 | 1300 | 650 |\n| Chiều dài tối đa (m) tiết diện 1,5 mm² | 1000 | 1500 | 500 | 1900 | 1900 | 1900 |"
+  },
+  {
+    "chunk_id": "c0254",
+    "table_ids": [
+      "3.1"
+    ],
+    "bang_key": "3.1",
+    "section": "Chương 3: Các thành phần hệ thống mạng › 3.1 Phương tiện truyền dẫn › 3.1.1 Đôi dây xoắn",
+    "page_print": [
+      "105",
+      "105"
+    ],
+    "page_pdf": [
+      120,
+      120
+    ],
+    "citation": "Hoàng Minh Sơn, Mạng truyền thông công nghiệp, tr. 105 (PDF 120)",
+    "context_note": "",
+    "verify_note": "",
+    "text": "*Bảng 3.1:* Một số kiểu cáp STP theo qui chuẩn AWG\n\n| AWG | 28 | 26 | 24 | 22 | 20 |\n|---|---|---|---|---|---|\n| Tiết diện dây (mm²) | 0.08 | 0.13 | 0.2 | 0.32 | 0.50 |\n| Đường kính dây (mm) | 0.32 | 0.40 | 0.51 | 0.64 | 0.80 |\n| Điện trở ΔR (Ω/m) | 0.436 | 0.280 | 0.178 | 0.106 | 0.070 |"
+  },
+  {
+    "chunk_id": "c0267",
+    "table_ids": [
+      "3.2"
+    ],
+    "bang_key": "3.2",
+    "section": "Chương 3: Các thành phần hệ thống mạng › 3.1 Phương tiện truyền dẫn › 3.1.3 Cáp quang",
+    "page_print": [
+      "110",
+      "110"
+    ],
+    "page_pdf": [
+      125,
+      125
+    ],
+    "citation": "Hoàng Minh Sơn, Mạng truyền thông công nghiệp, tr. 110 (PDF 125)",
+    "context_note": "",
+    "verify_note": "",
+    "text": "*Bảng 3.2:* Các loại sợi thủy tinh\n\n| | Sợi đa chế độ – Hệ số bước | Sợi đa chế độ – Hệ số dốc | Sợi đơn chế độ |\n|---|---|---|---|\n| Đường đặc tính của hệ số khúc xạ | (hình) dạng bậc: lõi rộng, chiết suất đổi đột ngột tại biên lõi | (hình) dạng cong: chiết suất giảm dần từ tâm ra biên lõi | (hình) dạng bậc với lõi rất hẹp |\n| Đường đi của tia sáng | (hình) tia gấp khúc thẳng, phản xạ tại biên lõi | (hình) tia uốn cong hình sin quanh trục | (hình) tia đi thẳng dọc trục |\n| Đường kính trong | 50 µm | | 9 µm |\n| Đường kính ngoài | 250 µm | 125 µm | 125 µm |\n| Độ suy giảm 1dB/100m ở tần số | 100 MHz | 1GHz | 100GHz |\n| Bộ phát / bộ thu | LED / Điôt PIN hoặc APD¹ (chung cho hai loại đa chế độ) | ← | Điôt laze / APD |\n| Tốc độ truyền * Khoảng cách | ~ 1Gbit/s * km (chung cho hai loại đa chế độ) | ← | ~ 100Gbit/s * km |\n| Giá thành | Cao (chung cho hai loại đa chế độ) | ← | Thấp |\n\n¹ LED: *Light-emitting Diode*, APD: *Avalanche Photodiode*"
+  },
+  {
+    "chunk_id": "c0335",
+    "table_ids": [
+      "4.1"
+    ],
+    "bang_key": "4.1",
+    "section": "Chương 4: Các hệ thống bus tiêu biểu › 4.1 PROFIBUS › 4.1.2 Cấu trúc mạng và kỹ thuật truyền dẫn › Truyền dẫn với RS-485",
+    "page_print": [
+      "137",
+      "137"
+    ],
+    "page_pdf": [
+      152,
+      152
+    ],
+    "citation": "Hoàng Minh Sơn, Mạng truyền thông công nghiệp, tr. 137 (PDF 152)",
+    "context_note": "",
+    "verify_note": "",
+    "text": "*Bảng 4.1:* Chiều dài tối đa của một đoạn mạng PROFIBUS (cáp STP loại A)\n\n| Tốc độ (kbit/s) | 9,6/19,2/ 45,45/93,75 | 187.5 | 500 | 1500 | 3000/6000/ 12000 |\n|---|---|---|---|---|---|\n| Chiều dài (mét) | 1200 | 1000 | 400 | 200 | 100 |"
+  },
+  {
+    "chunk_id": "c0353",
+    "table_ids": [
+      "4.2"
+    ],
+    "bang_key": "4.2",
+    "section": "Chương 4: Các hệ thống bus tiêu biểu › 4.1 PROFIBUS › 4.1.5 Cấu trúc bức điện",
+    "page_print": [
+      "142",
+      "142"
+    ],
+    "page_pdf": [
+      157,
+      157
+    ],
+    "citation": "Hoàng Minh Sơn, Mạng truyền thông công nghiệp, tr. 142 (PDF 157)",
+    "context_note": "",
+    "verify_note": "",
+    "text": "Các ô DA, SA, FC và DU (nếu có) được coi là phần mang thông tin. Trừ ô DU, mỗi ô còn lại trong một bức điện đều có chiều dài 8 bit (tức một ký tự) với các ý nghĩa cụ thể như sau:\n\n*Bảng 4.2:* Ngữ nghĩa khung bức điện FDL\n\n| Ký hiệu | Tên đầy đủ | Ý nghĩa |\n|---|---|---|\n| SD1... SD4 | Start Delimiter | Byte khởi đầu, phân biệt giữa các loại khung<br>SD1 = 10H, SD2=68H, SD3 = A2H, SD4=DCH |\n| LE | Length | Chiều dài thông tin (4-249 byte) |\n| LEr | Length repeated | Chiều dài thông tin nhắc lại vì lý do an toàn |\n| DA | Destination Address | Địa chỉ đích (trạm nhận), từ 0-127 |\n| SA | Source Address | Địa chỉ nguồn (trạm gửi), từ 0-126 |\n| DU | Data Unit | Khối dữ liệu sử dụng |\n| FC | Frame Control | Byte điều khiển khung |\n| FCS | Frame Check Sequence | Byte kiểm soát lỗi, HD = 4 |\n| ED | End Delimiter | Byte kết thúc, ED = 16H |"
+  },
+  {
+    "chunk_id": "c0365",
+    "table_ids": [
+      "4.3"
+    ],
+    "bang_key": "4.3",
+    "section": "Chương 4: Các hệ thống bus tiêu biểu › 4.1 PROFIBUS › 4.1.6 PROFIBUS-FMS › Mô tả đối tượng",
+    "page_print": [
+      "147",
+      "147"
+    ],
+    "page_pdf": [
+      162,
+      162
+    ],
+    "citation": "Hoàng Minh Sơn, Mạng truyền thông công nghiệp, tr. 147 (PDF 162)",
+    "context_note": "",
+    "verify_note": "",
+    "text": "*Bảng 4.3:* Các kiểu dữ liệu chuẩn trong FMS\n\n| Chỉ số | Kiểu dữ liệu | Chiều dài (byte) | Mô tả |\n|---|---|---|---|\n| 1 | Boolean | 1 | Kiểu bool, giá trị 0 hoặc 1 |\n| 2 | Integer8 | 1 | Kiểu nguyên có dấu 8 bit |\n| 3 | Integer16 | 2 | Kiểu nguyên có dấu 16 bit |\n| 4 | Integer32 | 4 | Kiểu nguyên có dấu 32 bit |\n| 5 | Unsigned8 | 1 | Kiểu nguyên dương 8 bit |\n| 6 | Unsigned16 | 2 | Kiểu nguyên dương 16 bit |\n| 7 | Unsigned32 | 4 | Kiểu nguyên dương 32 bit |\n| 8 | Floating Point | 4 | Số thực dấu phảy động theo chuẩn IEEE |\n| 9 | Visible String | N | Chuỗi các ký tự in được |\n| 10 | Octet String | N | Chuỗi các byte |\n| 11 | Date | 7 | Ngày tháng |\n| 12 | Time of Day | 4 hoặc 6 | Thời gian trong ngày |\n| 13 | Time Difference | 4 hoặc 6 | Khoảng thời gian |\n| 14 | Bit String | N | Chuỗi bit |"
+  },
+  {
+    "chunk_id": "c0370",
+    "table_ids": [
+      "4.4"
+    ],
+    "bang_key": "4.4",
+    "section": "Chương 4: Các hệ thống bus tiêu biểu › 4.1 PROFIBUS › 4.1.6 PROFIBUS-FMS › Dịch vụ truyền thông",
+    "page_print": [
+      "149",
+      "150"
+    ],
+    "page_pdf": [
+      164,
+      165
+    ],
+    "citation": "Hoàng Minh Sơn, Mạng truyền thông công nghiệp, tr. 149–150 (PDF 164–165)",
+    "context_note": "",
+    "verify_note": "",
+    "text": "*Bảng 4.4:* Tóm tắt các dịch vụ FMS\n\n| Dịch vụ | Hàm dịch vụ | Mô tả tóm tắt |\n|---|---|---|\n| Context Management | Initiate | Khởi tạo nối giữa hai đối tác |\n| | Abort | Ngắt nối giữa hai đối tác |\n| | Reject | Bác bỏ một dịch vụ hoặc PDU không hợp lệ |\n| VFD-Support | Status | Đọc trạng thái một thiết bị hoặc một ứng dụng |\n| | UnsolicitedStatus | Báo cáo trạng thái một cách tự phát |\n| | Identity | Đọc thông tin nhà sản xuất, kiểu và đời thiết bị |\n| Object List Management | GetOD | Đọc một hoặc nhiều mô tả đối tượng từ OD |\n| | InitiatePutOD | Chuẩn bị truyền nạp OD xuống server |\n| | PutOD | Truyền nạp mô tả đối tượng xuống server |\n| | TerminatePutOD | Kết thúc truyền nạp mô tả đối tượng |\n| Domain Management | InitiateDownloadSequence | Chuẩn bị truyền nạp dữ liệu xuống domain |\n| | DownloadSegment | Truyền nạp một khối dữ liệu xuống |\n| | TerminateDownloadSequence | Kết thúc truyền nạp dữ liệu xuống |\n| | RequestDomainDownload | Server yêu cầu truyền nạp dữ liệu xuống |\n| | InitiateUploadSequence | Chuẩn bị truyền nạp dữ liệu từ domain lên |\n| | UploadSegment | Truyền nạp một khối dữ liệu lên |\n| | TerminateUploadSegment | Kết thúc truyền nạp dữ liệu lên |\n| | RequestDomainUpload | Server yêu cầu truyền nạp dữ liệu lên |\n| Program Invocation | CreateProgramInvocation | Phối hợp các domain thành một chương trình |\n| | DeleteProgramInvocation | Xóa một đối tượng chương trình |\n| | Start | Reset và khởi động một chương trình |\n| | Stop | Dừng một chương trình |\n| | Resume | Tiếp tục một chương trình bị dừng |\n| | Reset | Reset một chương trình |\n| | Kill | Kết thúc vá đóng hẳn chương trình |\n| Variable Access | Read | Đọc giá trị một biến |\n| | Write | Ghi giá trị một biến |\n| | ReadWithType | Đọc giá trị và kiểu một biến |\n| | WriteWithType | Ghi giá trị và kiểu một biến |\n| | PhysRead | Đọc một đối tượng truy nhập vật lý (vùng nhớ) |\n| | PhysWrite | Ghi một đối tượng truy nhập vật lý (vùng nhớ) |\n| | InformationReport | Gửi đồng loạt giá trị một biến |\n| | InformationReportWithType | Gửi đồng loạt giá trị và kiểu một biến |\n| | DefineVariableList | Phối hợp các biến thành một danh sách |\n| | DeleteVariableList | Xóa bỏ một danh sách biến |\n| Event Management | EventNofification | Gửi báo cáo sự kiện |\n| | EventNotificationWithType | Gửi báo cáo sự kiện kèm theo kiểu |\n| | AcknowledgeEventNotification | Xác nhận báo cáo sự kiện |\n| | AlterEventConditionMonitoring | Thay đổi cho/không cho gửi báo cáo sự kiện |"
+  },
+  {
+    "chunk_id": "c0424",
+    "table_ids": [
+      "4.5"
+    ],
+    "bang_key": "4.5",
+    "section": "Chương 4: Các hệ thống bus tiêu biểu › 4.3 DeviceNet › 4.3.4 Cấu trúc bức điện",
+    "page_print": [
+      "177",
+      "178"
+    ],
+    "page_pdf": [
+      192,
+      193
+    ],
+    "citation": "Hoàng Minh Sơn, Mạng truyền thông công nghiệp, tr. 177 (PDF 192)",
+    "context_note": "",
+    "verify_note": "",
+    "text": "### 4.3.4 Cấu trúc bức điện\n\nDeviceNet chỉ sử dụng dạng khung chuẩn (*Standard Frames*) của CAN. Mã căn cước dài 11 bit, được chia thành bốn lớp có cấu trúc khác nhau để phân biệt bốn nhóm thông báo, như được minh họa trong bảng 4.5.\n\n*Bảng 4.5:* Cấu trúc mã căn cước DeviceNet\n\n| 10 | 9 | 8 | 7 | 6 | 5 | 4 | 3 | 2 | 1 | 0 | Khoảng giá trị | Nhóm thông báo |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|\n| 0 | ID thông báo (bit 9–6) | | | | MAC ID nguồn (bit 5–0) | | | | | | 000 - 3FF | Nhóm 1 |\n| 1 | 0 | MAC ID (bit 8–3) | | | | | | ID thông báo (bit 2–0) | | | 400 - 5FF | Nhóm 2 |\n| 1 | 1 | ID thông báo (bit 8–6) | | | MAC ID nguồn (bit 5–0) | | | | | | 600 - 7BF | Nhóm 3 |\n| 1 | 1 | 1 | 1 | 1 | ID thông báo (bit 5–0) | | | | | | 70C - 7EF | Nhóm 4 |\n| 1 | 1 | 1 | 1 | 1 | 1 | 1 | x | x | x | x | 7F0 - 7FF | Không hợp lệ |"
+  },
+  {
+    "chunk_id": "c0427",
+    "table_ids": [
+      "4.6"
+    ],
+    "bang_key": "4.6",
+    "section": "Chương 4: Các hệ thống bus tiêu biểu › 4.3 DeviceNet › 4.3.5 Dịch vụ thông báo",
+    "page_print": [
+      "179",
+      "179"
+    ],
+    "page_pdf": [
+      194,
+      194
+    ],
+    "citation": "Hoàng Minh Sơn, Mạng truyền thông công nghiệp, tr. 179 (PDF 194)",
+    "context_note": "",
+    "verify_note": "",
+    "text": "*Bảng 4.6:* Mã căn cước DeviceNet trong giao tiếp chủ/tớ\n\n| 10 | 9 | 8 | 7 | 6 | 5–0 / 8–3 | 2 | 1 | 0 | Thông báo |\n|---|---|---|---|---|---|---|---|---|---|\n| 0 | ID thông báo | | | | MAC-ID nguồn (bit 5–0) | | | | **Thông báo nhóm 1** |\n| 0 | 1 | 1 | 0 | 1 | MAC-ID nguồn | | | | Thông báo thay đổi trạng thái I/O của trạm tớ hoặc thông báo tuần hoàn |\n| 0 | 1 | 1 | 1 | 0 | MAC-ID nguồn | | | | Thông báo đáp ứng quét bit I/O của trạm tớ |\n| 0 | 1 | 1 | 1 | 1 | MAC-ID nguồn | | | | Đáp ứng của trạm tớ khi được hỏi tuần tự I/O hoặc thông báo xác nhận thay đổi trạng thái, thông báo xác nhận tuần hoàn |\n| 1 | 0 | MAC-ID (bit 8–3) | | | | ID thông báo | | | **Thông báo nhóm 2** |\n| 1 | 0 | MAC-ID nguồn | | | | 0 | 0 | 0 | Thông báo quét bit I/O của trạm chủ |\n| 1 | 0 | MAC-ID nguồn | | | | 0 | 0 | 1 | Dự trữ sử dụng cho trạm chủ |\n| 1 | 0 | MAC-ID đích | | | | 0 | 1 | 0 | Đáp ứng của trạm chủ với thông báo thay đổi trạng thái hoặc thông báo xác nhận tuần hoàn |\n| 1 | 0 | MAC-ID nguồn | | | | 0 | 1 | 1 | Thông báo đáp ứng rõ ràng (đọc hoặc ghi một số thuộc tính nhất định), hoặc đáp ứng không nối của trạm tớ (có thể dùng để gửi thông báo nhịp tim, thông báo shutdown thiết bị) |\n| 1 | 0 | MAC-ID đích | | | | 1 | 0 | 0 | Thông báo yêu cầu rõ ràng của trạm chủ để đọc hoặc ghi một số thuộc tính nhất định |\n| 1 | 0 | MAC-ID đích | | | | 1 | 0 | 1 | Lệnh hỏi tuần tự I/O, thay đổi trạng thái hoặc thông báo tuần hoàn của trạm chủ |\n| 1 | 0 | MAC-ID đích | | | | 1 | 1 | 0 | Thông báo yêu cầu rõ ràng, không nối của trạm chủ để cấp phát hoặc giải phóng một đường nối (dự trữ) |\n| 1 | 0 | MAC-ID đích | | | | 1 | 1 | 1 | Thông báo kiểm tra sự trùng lặp địa chỉ MAC-ID |"
+  },
+  {
+    "chunk_id": "c0429",
+    "table_ids": [
+      "4.7"
+    ],
+    "bang_key": "4.7",
+    "section": "Chương 4: Các hệ thống bus tiêu biểu › 4.3 DeviceNet › 4.3.5 Dịch vụ thông báo",
+    "page_print": [
+      "180",
+      "180"
+    ],
+    "page_pdf": [
+      195,
+      195
+    ],
+    "citation": "Hoàng Minh Sơn, Mạng truyền thông công nghiệp, tr. 180 (PDF 195)",
+    "context_note": "",
+    "verify_note": "",
+    "text": "*Bảng 4.7:* Các dịch vụ thông báo hiện của DeviceNet (*Explicit Messaging Services*)\n\n| Dịch vụ | Mô tả tóm tắt |\n|---|---|\n| Get_Attributes_All | Yêu cầu giá trị toàn bộ thuộc tính (dữ liệu) của một đối tượng/một lớp đối tượng |\n| Set_Attributes_All | Thay đổi giá trị toàn bộ thuộc tính của một đối tượng/một lớp |\n| Get_Attributes_Single | Yêu cầu giá trị một thuộc tính nhất định |\n| Set_Attributes_Single | Thay đổi giá trị một thuộc tính nhất định |\n| Reset | Chuyển một đối tượng/một lớp sang trạng thái mặc định |\n| Start | Chuyển một đối tượng/một lớp sang chế độ chạy |\n| Stop | Chuyển một đối tượng/một lớp sang trạng thái dừng hoặc rỗi |\n| Create | Tạo một đối tượng mới từ một lớp |\n| Delete | Hủy một đối tượng |\n| Apply_Attributes | Ra lệnh áp dụng các thuộc tính đã được thay đổi |\n| Find_Next_Object_Instance | Cung cấp danh sách các Instance-ID của các đối tượng đã tạo thuộc một lớp nhất định |\n| Error Response | Báo lỗi (đáp ứng một yêu cầu thông báo hiện) |\n| Save | Cất giữ các giá trị thuộc tính của một đối tượng/một lớp |\n| Restore | Hồi phục các giá trị thuộc tính của một đối tượng/một lớp đã được cất giữ, hoặc đặt giá trị mặc định ban đầu cho chúng |\n| No Operation (NOP) | Gọi thao tác trống (No Operation) của một đối tượng (với mục đích kiểm tra sự tồn tại của đối tượng) |\n| Get_Member | Yêu cầu giá trị một thành viên của một thuộc tính kiểu phức hợp (mảng hoặc cấu trúc) |\n| Set_Member | Thay đổi giá trị một thành viên của một thuộc tính kiểu phức hợp |\n| Insert_Member | Bổ sung một thành viên vào một thuộc tính |\n| Remove_Member | Tách một thành viên khỏi một thuộc tính |"
+  },
+  {
+    "chunk_id": "c0454",
+    "table_ids": [
+      "4.8"
+    ],
+    "bang_key": "4.8",
+    "section": "Chương 4: Các hệ thống bus tiêu biểu › 4.4 Modbus › 4.4.3 Cấu trúc bức điện › Dữ liệu",
+    "page_print": [
+      "189",
+      "189"
+    ],
+    "page_pdf": [
+      204,
+      204
+    ],
+    "citation": "Hoàng Minh Sơn, Mạng truyền thông công nghiệp, tr. 189 (PDF 204)",
+    "context_note": "",
+    "verify_note": "",
+    "text": "*Bảng 4.8:* Các hàm Modbus được các bộ điều khiển Modicon hỗ trợ\n\n| Mã | Tên hàm | 384 | 484 | 584 | 884 | M84 | 984 |\n|---|---|---|---|---|---|---|---|\n| 01 | Read Coil Status | X | X | X | X | X | X |\n| 02 | Read Input Status | X | X | X | X | X | X |\n| 03 | Read Holding Registers | X | X | X | X | X | X |\n| 04 | Read Input Registers | X | X | X | X | X | X |\n| 05 | Force Single Coil | X | X | X | X | X | X |\n| 06 | Preset Single Register | X | X | X | X | X | X |\n| 07 | Read Exception Status | X | X | X | X | X | X |\n| 08 | Diagnostics | X | X | X | X | X | X |\n| 09 | Program 484 | | X | | | | |\n| 10 | Poll 484 | | X | | | | |\n| 11 | Fetch Comm. Event Ctr. | X | | X | | | X |\n| 12 | Fetch Comm. Event Log | X | | X | | | X |\n| 13 | Program Controller | X | | X | | | X |\n| 14 | Poll Controller | X | | X | | | X |\n| 15 | Force Multiple Coils | X | X | X | X | X | X |\n| 16 | Preset Multiple Registers | X | X | X | X | X | X |\n| 17 | Report Slave ID | X | X | X | X | X | X |\n| 18 | Program 884/M84 | | | | X | X | |\n| 19 | Reset Comm. Link | | | | X | X | |\n| 20 | Read General Reference | | | X | | | X |\n| 21 | Write General Reference | | | X | | | X |\n| 22 | Mask Write 4X Register | | | | | | (1) |\n| 23 | Read/Write 4X Registers | | | | | | (1) |\n| 24 | Read FIFO Queue | | | | | | (1) |\n\n(1) Hàm chỉ được 984-785 hỗ trợ"
+  },
+  {
+    "chunk_id": "c0505",
+    "table_ids": [
+      "4.9"
+    ],
+    "bang_key": "4.9",
+    "section": "Chương 4: Các hệ thống bus tiêu biểu › 4.7 Foundation Fieldbus › 4.7.2 Cấu trúc mạng và kỹ thuật truyền dẫn",
+    "page_print": [
+      "214",
+      "214"
+    ],
+    "page_pdf": [
+      229,
+      229
+    ],
+    "citation": "Hoàng Minh Sơn, Mạng truyền thông công nghiệp, tr. 214 (PDF 229)",
+    "context_note": "",
+    "verify_note": "",
+    "text": "*Bảng 4.9:* Các loại cáp điện Foundation Fieldbus\n\n| Loại cáp | Mô tả | Kích cỡ | Chiều dài tối đa |\n|---|---|---|---|\n| A | Đôi dây xoắn STP | #18 AWG (0,8 mm²) | 1900 m |\n| B | Đôi dây xoắn nhiều lõi có bọc lót | #22 AWG (0,32 mm²) | 1200 m |\n| C | Đôi dây xoắn nhiều lõi không bọc lót | #26 AWG (0,13 mm²) | 400 m |\n| D | Cáp trơn nhiều lõi, một lớp bọc lót | #16 AWG (1,25 mm²) | 200 m |"
+  },
+  {
+    "chunk_id": "c0533",
+    "table_ids": [
+      "4.10"
+    ],
+    "bang_key": "4.10",
+    "section": "Chương 4: Các hệ thống bus tiêu biểu › 4.8 Ethernet › 4.8.2 Cấu trúc mạng và kỹ thuật truyền dẫn",
+    "page_print": [
+      "225",
+      "225"
+    ],
+    "page_pdf": [
+      240,
+      240
+    ],
+    "citation": "Hoàng Minh Sơn, Mạng truyền thông công nghiệp, tr. 225 (PDF 240)",
+    "context_note": "",
+    "verify_note": "",
+    "text": "*Bảng 4.10:* Một số loại cáp truyền Ethernet thông dụng\n\n| Tên hiệu | Loại cáp | Chiều dài đoạn tối đa | Số trạm tối đa/đoạn |\n|---|---|---|---|\n| 10BASE5 | Cáp đồng trục dầy | 500 m | 100 |\n| 10BASE2 | Cáp đồng trục mỏng | 200 m | 30 |\n| 10BASE-T | Đôi dây xoắn | 100 m | 1024 |\n| 10BASE-F | Cáp quang | 2000 m | 1024 |"
+  },
+  {
+    "chunk_id": "c0551",
+    "table_ids": [
+      "4.11"
+    ],
+    "bang_key": "4.11",
+    "section": "Chương 4: Các hệ thống bus tiêu biểu › 4.8 Ethernet › 4.8.8 Fast Ethernet",
+    "page_print": [
+      "233",
+      "233"
+    ],
+    "page_pdf": [
+      248,
+      248
+    ],
+    "citation": "Hoàng Minh Sơn, Mạng truyền thông công nghiệp, tr. 233 (PDF 248)",
+    "context_note": "",
+    "verify_note": "",
+    "text": "*Bảng 4.11:* Một số loại cáp truyền Fast Ethernet thông dụng\n\n| Tên hiệu | Loại cáp | Chiều dài đoạn tối đa |\n|---|---|---|\n| 100BASE-T4 | Đôi dây xoắn hạng 3 | 100 m |\n| 100BASE-TX | Đôi dây xoắn hạng 5 | 100 m |\n| 100BASE-FX | Cáp quang | 2000 m |"
+  },
+  {
+    "chunk_id": "c0561",
+    "table_ids": [
+      "4.12"
+    ],
+    "bang_key": "4.12",
+    "section": "Chương 4: Các hệ thống bus tiêu biểu › 4.8 Ethernet › 4.8.11 Ghi chú và tài liệu tham khảo",
+    "page_print": [
+      "237",
+      "237"
+    ],
+    "page_pdf": [
+      252,
+      252
+    ],
+    "citation": "Hoàng Minh Sơn, Mạng truyền thông công nghiệp, tr. 237 (PDF 252)",
+    "context_note": "",
+    "verify_note": "",
+    "text": "*Bảng 4.12:* So sánh một số tính năng sản phẩm Industrial Ethernet và Ethernet\n\n| | Hubs (Industrial Ethernet của Synergetic) | Routers (Industrial Ethernet của Synergetic) | NIC's (Network Interface Cards) (Industrial Ethernet của Synergetic) | Sản phẩm Ethernet văn phòng |\n|---|---|---|---|---|\n| Nhiệt độ làm việc | 0°C .. +60°C | 0°C .. +60°C | 0°C .. +60°C | 5°C .. +40°C |\n| Chống cháy (UL) | X | X | X | tùy theo sản phẩm |\n| Bảng mạch nhiều lớp (kháng nhiễu) | Có | Có | Có | Không |\n| Kiểu bộ nối | DB-9 vặn ốc, RJ-45, quang | DB-9 vặn ốc, RJ-45, quang | DB-9 vặn ốc, RJ-45, quang | RJ-45 |\n| Dự phòng (tích hợp) | Có | Có | - | Không |\n| Vỏ hộp công nghiệp | Có | Có | - | Không |\n| Nguồn | 24 VDC | 24 VDC | - | 110/220 VAC |"
+  },
+  {
+    "chunk_id": "c0585",
+    "table_ids": [
+      "5.1"
+    ],
+    "bang_key": "5.1",
+    "section": "Chương 5: Một số vấn đề trong tích hợp hệ thống › 5.3 Một số chuẩn phần mềm tích hợp hệ thống › 5.3.1 Chuẩn IEC 61131-5 › Dịch vụ giao tiếp",
+    "page_print": [
+      "247",
+      "247"
+    ],
+    "page_pdf": [
+      262,
+      262
+    ],
+    "citation": "Hoàng Minh Sơn, Mạng truyền thông công nghiệp, tr. 247 (PDF 262)",
+    "context_note": "",
+    "verify_note": "",
+    "text": "*Bảng 5.1:* Các dịch vụ giao tiếp cho PLC\n\n| STT | Các dịch vụ giao tiếp cho PLC | PLC yêu cầu | PLC đáp ứng | Khối chức năng có sẵn |\n|---|---|---|---|---|\n| 1 | Kiểm tra thiết bị | X | X | X |\n| 2 | Thu thập dữ liệu | X | X | X |\n| 3 | Điều khiển | X | X | X |\n| 4 | Đồng bộ hóa giữa các chương trình ứng dụng | X | X | X |\n| 5 | Báo động | X | 0 | X |\n| 6 | Thực hiện chương trình và điều khiển vào/ra | 0 | X | 0 |\n| 7 | Truyền nạp chương trình ứng dụng | 0 | X | 0 |\n| 8 | Quản lý nối | X | X | X |"
+  },
+  {
+    "chunk_id": "c0586",
+    "table_ids": [
+      "5.2"
+    ],
+    "bang_key": "5.2",
+    "section": "Chương 5: Một số vấn đề trong tích hợp hệ thống › 5.3 Một số chuẩn phần mềm tích hợp hệ thống › 5.3.1 Chuẩn IEC 61131-5 › Dịch vụ giao tiếp",
+    "page_print": [
+      "248",
+      "248"
+    ],
+    "page_pdf": [
+      263,
+      263
+    ],
+    "citation": "Hoàng Minh Sơn, Mạng truyền thông công nghiệp, tr. 248 (PDF 263)",
+    "context_note": "",
+    "verify_note": "",
+    "text": "*Bảng 5.2:* Các khối chức năng giao tiếp (CFB)\n\n| STT | Chức năng | Tên khối chức năng hoặc hàm |\n|---|---|---|\n| 1 | Định địa chỉ các biến từ xa | REMOTE_VAR |\n| 2 | Kiểm tra thiết bị | STATUS, USTATUS |\n| 4 | Thu thập dữ liệu kiểu hỏi tuần tự | READ, |\n| 5 | Thu thập dữ liệu kiểu lập trình | USEND, URCV |\n| 6 | Điều khiển tham số | WRITE, |\n| 7 | Điều khiển liên động | SEND, RCV |\n| 8 | Báo động được lập trình | NOTIFY, ALARM |\n| 9 | Quản lý nối | CONNECT |\n\nLưu ý: Các khối chức năng UXXX thể hiện các dịch vụ không cần yêu cầu (*unsolicited services*)."
+  }
+]

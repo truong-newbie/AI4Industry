@@ -1,0 +1,1059 @@
+{
+  "AFP": {
+    "abbr": "AFP",
+    "full_name": "Alternate Flanks Pulse",
+    "pages": [
+      "79",
+      "209"
+    ],
+    "aliases": []
+  },
+  "AS-i": {
+    "abbr": "AS-i",
+    "full_name": "Actuator Sensor Interface",
+    "pages": [
+      "203"
+    ],
+    "aliases": []
+  },
+  "AWG": {
+    "abbr": "AWG",
+    "full_name": "American Wire Gauge",
+    "pages": [
+      "105"
+    ],
+    "aliases": []
+  },
+  "Bảo toàn dữ liệu": {
+    "abbr": "Bảo toàn dữ liệu",
+    "full_name": "Bảo toàn dữ liệu",
+    "pages": [
+      "67"
+    ],
+    "aliases": []
+  },
+  "Bảo toàn khối": {
+    "abbr": "Bảo toàn khối",
+    "full_name": "Bảo toàn khối",
+    "pages": [
+      "71"
+    ],
+    "aliases": []
+  },
+  "Bit Stuffing": {
+    "abbr": "Bit Stuffing",
+    "full_name": "Bit Stuffing",
+    "pages": [
+      "75"
+    ],
+    "aliases": []
+  },
+  "Bridge": {
+    "abbr": "Bridge",
+    "full_name": "Bridge",
+    "pages": [
+      "128"
+    ],
+    "aliases": []
+  },
+  "Bus hệ thống": {
+    "abbr": "Bus hệ thống",
+    "full_name": "Bus hệ thống",
+    "pages": [
+      "7"
+    ],
+    "aliases": []
+  },
+  "Bus thiết bị": {
+    "abbr": "Bus thiết bị",
+    "full_name": "Bus thiết bị",
+    "pages": [
+      "6"
+    ],
+    "aliases": []
+  },
+  "Bus trường": {
+    "abbr": "Bus trường",
+    "full_name": "Bus trường",
+    "pages": [
+      "6"
+    ],
+    "aliases": []
+  },
+  "CAN": {
+    "abbr": "CAN",
+    "full_name": "Controller Area Network",
+    "pages": [
+      "161",
+      "173"
+    ],
+    "aliases": []
+  },
+  "Cáp quang": {
+    "abbr": "Cáp quang",
+    "full_name": "Cáp quang",
+    "pages": [
+      "107"
+    ],
+    "aliases": []
+  },
+  "Cấu trúc bus": {
+    "abbr": "Cấu trúc bus",
+    "full_name": "Cấu trúc bus",
+    "pages": [
+      "27"
+    ],
+    "aliases": []
+  },
+  "Cấu trúc cây": {
+    "abbr": "Cấu trúc cây",
+    "full_name": "Cấu trúc cây",
+    "pages": [
+      "32",
+      "33"
+    ],
+    "aliases": []
+  },
+  "Cấu trúc hình sao": {
+    "abbr": "Cấu trúc hình sao",
+    "full_name": "Cấu trúc hình sao",
+    "pages": [
+      "31",
+      "32"
+    ],
+    "aliases": []
+  },
+  "Cấu trúc mạch vòng": {
+    "abbr": "Cấu trúc mạch vòng",
+    "full_name": "Cấu trúc mạch vòng",
+    "pages": [
+      "29"
+    ],
+    "aliases": []
+  },
+  "Cấu trúc mạng": {
+    "abbr": "Cấu trúc mạng",
+    "full_name": "Cấu trúc mạng",
+    "pages": [
+      "26"
+    ],
+    "aliases": []
+  },
+  "Communication processor": {
+    "abbr": "Communication processor",
+    "full_name": "Communication processor",
+    "pages": [
+      "115"
+    ],
+    "aliases": []
+  },
+  "CRC": {
+    "abbr": "CRC",
+    "full_name": "Cyclic Redundancy Check",
+    "pages": [
+      "187",
+      "190"
+    ],
+    "aliases": []
+  },
+  "CSMA/CA": {
+    "abbr": "CSMA/CA",
+    "full_name": "Carrier Sense Multiple Access with Collision Avoidance",
+    "pages": [
+      "65"
+    ],
+    "aliases": []
+  },
+  "CSMA/CD": {
+    "abbr": "CSMA/CD",
+    "full_name": "Carrier Sense Multiple Access with Collision Detection",
+    "pages": [
+      "62"
+    ],
+    "aliases": []
+  },
+  "Chế độ truyền tải": {
+    "abbr": "Chế độ truyền tải",
+    "full_name": "Chế độ truyền tải",
+    "pages": [
+      "20"
+    ],
+    "aliases": []
+  },
+  "Chuẩn truyền dẫn": {
+    "abbr": "Chuẩn truyền dẫn",
+    "full_name": "Chuẩn truyền dẫn",
+    "pages": [
+      "81"
+    ],
+    "aliases": []
+  },
+  "Daisy-chain": {
+    "abbr": "Daisy-chain",
+    "full_name": "Daisy-chain",
+    "pages": [
+      "27"
+    ],
+    "aliases": []
+  },
+  "DCE": {
+    "abbr": "DCE",
+    "full_name": "Data Communication Equipment",
+    "pages": [
+      "81"
+    ],
+    "aliases": []
+  },
+  "DeviceNet": {
+    "abbr": "DeviceNet",
+    "full_name": "DeviceNet",
+    "pages": [
+      "174"
+    ],
+    "aliases": []
+  },
+  "Dịch vụ truyền thông": {
+    "abbr": "Dịch vụ truyền thông",
+    "full_name": "Dịch vụ truyền thông",
+    "pages": [
+      "33"
+    ],
+    "aliases": []
+  },
+  "DNS": {
+    "abbr": "DNS",
+    "full_name": "Domain Name Service",
+    "pages": [
+      "48"
+    ],
+    "aliases": []
+  },
+  "DTE": {
+    "abbr": "DTE",
+    "full_name": "Data Terminal Equipment",
+    "pages": [
+      "81"
+    ],
+    "aliases": []
+  },
+  "Đôi dây xoắn (Twisted Pair)": {
+    "abbr": "Đôi dây xoắn (Twisted Pair)",
+    "full_name": "Đôi dây xoắn (Twisted Pair)",
+    "pages": [
+      "104"
+    ],
+    "aliases": []
+  },
+  "Đồng tải nguồn": {
+    "abbr": "Đồng tải nguồn",
+    "full_name": "Đồng tải nguồn",
+    "pages": [
+      "77"
+    ],
+    "aliases": []
+  },
+  "FDDI": {
+    "abbr": "FDDI",
+    "full_name": "Fibre Distributed Data Interface",
+    "pages": [
+      "30"
+    ],
+    "aliases": []
+  },
+  "FDL": {
+    "abbr": "FDL",
+    "full_name": "Fieldbus Data Link",
+    "pages": [
+      "136",
+      "140"
+    ],
+    "aliases": []
+  },
+  "FMS": {
+    "abbr": "FMS",
+    "full_name": "Fieldbus Message Specification",
+    "pages": [
+      "51",
+      "136",
+      "144",
+      "213",
+      "219"
+    ],
+    "aliases": []
+  },
+  "FSK": {
+    "abbr": "FSK",
+    "full_name": "Frequency Shift Keying",
+    "pages": [
+      "80"
+    ],
+    "aliases": []
+  },
+  "FTP": {
+    "abbr": "FTP",
+    "full_name": "File Transfer Protocol",
+    "pages": [
+      "36",
+      "48"
+    ],
+    "aliases": []
+  },
+  "Gateway": {
+    "abbr": "Gateway",
+    "full_name": "Gateway",
+    "pages": [
+      "130"
+    ],
+    "aliases": []
+  },
+  "Giao thức": {
+    "abbr": "Giao thức",
+    "full_name": "Giao thức",
+    "pages": [
+      "35"
+    ],
+    "aliases": []
+  },
+  "HDLC": {
+    "abbr": "HDLC",
+    "full_name": "High Level Data-link Control",
+    "pages": [
+      "36"
+    ],
+    "aliases": []
+  },
+  "Hiệu suất sử dụng đường truyền": {
+    "abbr": "Hiệu suất sử dụng đường truyền",
+    "full_name": "Hiệu suất sử dụng đường truyền",
+    "pages": [
+      "55"
+    ],
+    "aliases": []
+  },
+  "Hiệu suất truyền dữ liệu": {
+    "abbr": "Hiệu suất truyền dữ liệu",
+    "full_name": "Hiệu suất truyền dữ liệu",
+    "pages": [
+      "69",
+      "70"
+    ],
+    "aliases": []
+  },
+  "IEC 1158-2": {
+    "abbr": "IEC 1158-2",
+    "full_name": "IEC 1158-2",
+    "pages": [
+      "98"
+    ],
+    "aliases": []
+  },
+  "IEC 61131-5": {
+    "abbr": "IEC 61131-5",
+    "full_name": "IEC 61131-5",
+    "pages": [
+      "246"
+    ],
+    "aliases": []
+  },
+  "Interbus-S": {
+    "abbr": "Interbus-S",
+    "full_name": "Interbus-S",
+    "pages": [
+      "193"
+    ],
+    "aliases": []
+  },
+  "Kiến trúc giao thức": {
+    "abbr": "Kiến trúc giao thức",
+    "full_name": "Kiến trúc giao thức",
+    "pages": [
+      "33",
+      "39",
+      "48",
+      "135",
+      "158",
+      "161",
+      "193",
+      "194",
+      "204",
+      "212",
+      "213",
+      "224",
+      "234",
+      "235"
+    ],
+    "aliases": []
+  },
+  "Khoảng cách Hamming": {
+    "abbr": "Khoảng cách Hamming",
+    "full_name": "Khoảng cách Hamming",
+    "pages": [
+      "68"
+    ],
+    "aliases": []
+  },
+  "Liên kết": {
+    "abbr": "Liên kết",
+    "full_name": "Liên kết",
+    "pages": [
+      "26"
+    ],
+    "aliases": []
+  },
+  "Liên kết điểm-điểm (point-to-point)": {
+    "abbr": "Liên kết điểm-điểm (point-to-point)",
+    "full_name": "Liên kết điểm-điểm (point-to-point)",
+    "pages": [
+      "26"
+    ],
+    "aliases": []
+  },
+  "Liên kết điểm-nhiều điểm (multi-drop)": {
+    "abbr": "Liên kết điểm-nhiều điểm (multi-drop)",
+    "full_name": "Liên kết điểm-nhiều điểm (multi-drop)",
+    "pages": [
+      "26"
+    ],
+    "aliases": []
+  },
+  "Liên kết nhiều điểm (multipoint)": {
+    "abbr": "Liên kết nhiều điểm (multipoint)",
+    "full_name": "Liên kết nhiều điểm (multipoint)",
+    "pages": [
+      "27"
+    ],
+    "aliases": []
+  },
+  "LLC": {
+    "abbr": "LLC",
+    "full_name": "Logical Link Control",
+    "pages": [
+      "45"
+    ],
+    "aliases": []
+  },
+  "Mã hóa bit": {
+    "abbr": "Mã hóa bit",
+    "full_name": "Mã hóa bit",
+    "pages": [
+      "76"
+    ],
+    "aliases": []
+  },
+  "MAC": {
+    "abbr": "MAC",
+    "full_name": "Medium Access Control",
+    "pages": [
+      "45"
+    ],
+    "aliases": []
+  },
+  "Manchester": {
+    "abbr": "Manchester",
+    "full_name": "Manchester",
+    "pages": [
+      "79"
+    ],
+    "aliases": []
+  },
+  "MAP": {
+    "abbr": "MAP",
+    "full_name": "Manufactoring Automation Protocol",
+    "pages": [
+      "50"
+    ],
+    "aliases": [
+      "Manufacturing Automation Protocol"
+    ]
+  },
+  "MMS": {
+    "abbr": "MMS",
+    "full_name": "Manufactoring Message Specification",
+    "pages": [
+      "36",
+      "50",
+      "125",
+      "144"
+    ],
+    "aliases": [
+      "Manufacturing Message Specification"
+    ]
+  },
+  "Modbus": {
+    "abbr": "Modbus",
+    "full_name": "Modbus",
+    "pages": [
+      "182"
+    ],
+    "aliases": []
+  },
+  "Modbus Plus": {
+    "abbr": "Modbus Plus",
+    "full_name": "Modbus Plus",
+    "pages": [
+      "190"
+    ],
+    "aliases": []
+  },
+  "Module giao diện mạng": {
+    "abbr": "Module giao diện mạng",
+    "full_name": "Module giao diện mạng",
+    "pages": [
+      "115"
+    ],
+    "aliases": []
+  },
+  "Mô hình lớp": {
+    "abbr": "Mô hình lớp",
+    "full_name": "Mô hình lớp",
+    "pages": [
+      "38"
+    ],
+    "aliases": []
+  },
+  "MPS": {
+    "abbr": "MPS",
+    "full_name": "Manufactoring Periodic/aperiodic Services",
+    "pages": [
+      "51"
+    ],
+    "aliases": [
+      "Manufacturing Periodic/aperiodic Services"
+    ]
+  },
+  "MTBF": {
+    "abbr": "MTBF",
+    "full_name": "Mean Time Between Failures",
+    "pages": [
+      "68"
+    ],
+    "aliases": []
+  },
+  "Multi-Master": {
+    "abbr": "Multi-Master",
+    "full_name": "Multi-Master",
+    "pages": [
+      "61",
+      "62",
+      "139",
+      "140",
+      "144",
+      "151"
+    ],
+    "aliases": []
+  },
+  "NRZ": {
+    "abbr": "NRZ",
+    "full_name": "Non-Return To Zero",
+    "pages": [
+      "78"
+    ],
+    "aliases": []
+  },
+  "OPC": {
+    "abbr": "OPC",
+    "full_name": "OLE for Process Control",
+    "pages": [
+      "133",
+      "249",
+      "254"
+    ],
+    "aliases": []
+  },
+  "OSI": {
+    "abbr": "OSI",
+    "full_name": "Open System Interconnection",
+    "pages": [
+      "39"
+    ],
+    "aliases": []
+  },
+  "Parity bit": {
+    "abbr": "Parity bit",
+    "full_name": "Parity bit",
+    "pages": [
+      "67",
+      "70"
+    ],
+    "aliases": []
+  },
+  "PMS": {
+    "abbr": "PMS",
+    "full_name": "Peripheral Message Specification",
+    "pages": [
+      "51",
+      "193",
+      "201"
+    ],
+    "aliases": []
+  },
+  "Polling": {
+    "abbr": "Polling",
+    "full_name": "hỏi tuần tự",
+    "pages": [
+      "57",
+      "141",
+      "153",
+      "172",
+      "207",
+      "250"
+    ],
+    "aliases": []
+  },
+  "Process Field Bus (PROFIBUS)": {
+    "abbr": "Process Field Bus (PROFIBUS)",
+    "full_name": "Process Field Bus (PROFIBUS)",
+    "pages": [
+      "134"
+    ],
+    "aliases": []
+  },
+  "PROFIBUS-DP": {
+    "abbr": "PROFIBUS-DP",
+    "full_name": "PROFIBUS-DP",
+    "pages": [
+      "150"
+    ],
+    "aliases": []
+  },
+  "PROFIBUS-FMS": {
+    "abbr": "PROFIBUS-FMS",
+    "full_name": "PROFIBUS-FMS",
+    "pages": [
+      "144"
+    ],
+    "aliases": []
+  },
+  "PROFIBUS-PA": {
+    "abbr": "PROFIBUS-PA",
+    "full_name": "PROFIBUS-PA",
+    "pages": [
+      "157"
+    ],
+    "aliases": []
+  },
+  "Protocol": {
+    "abbr": "Protocol",
+    "full_name": "giao thức",
+    "pages": [
+      "35"
+    ],
+    "aliases": []
+  },
+  "Phương thức truyền dẫn tín hiệu": {
+    "abbr": "Phương thức truyền dẫn tín hiệu",
+    "full_name": "Phương thức truyền dẫn tín hiệu",
+    "pages": [
+      "82"
+    ],
+    "aliases": []
+  },
+  "RAC": {
+    "abbr": "RAC",
+    "full_name": "Remote Access Control",
+    "pages": [
+      "51"
+    ],
+    "aliases": []
+  },
+  "Repeater": {
+    "abbr": "Repeater",
+    "full_name": "Repeater",
+    "pages": [
+      "33",
+      "127",
+      "206"
+    ],
+    "aliases": []
+  },
+  "Router": {
+    "abbr": "Router",
+    "full_name": "Router",
+    "pages": [
+      "129"
+    ],
+    "aliases": []
+  },
+  "RS-232": {
+    "abbr": "RS-232",
+    "full_name": "RS-232",
+    "pages": [
+      "86"
+    ],
+    "aliases": []
+  },
+  "RS-422": {
+    "abbr": "RS-422",
+    "full_name": "RS-422",
+    "pages": [
+      "90"
+    ],
+    "aliases": []
+  },
+  "RS-485": {
+    "abbr": "RS-485",
+    "full_name": "RS-485",
+    "pages": [
+      "91"
+    ],
+    "aliases": []
+  },
+  "RZ": {
+    "abbr": "RZ",
+    "full_name": "Return to Zero",
+    "pages": [
+      "79"
+    ],
+    "aliases": []
+  },
+  "SMTP": {
+    "abbr": "SMTP",
+    "full_name": "Simple Mail Transfer Protocol",
+    "pages": [
+      "48"
+    ],
+    "aliases": []
+  },
+  "SNMP": {
+    "abbr": "SNMP",
+    "full_name": "Simple Network Management Protocol",
+    "pages": [
+      "48"
+    ],
+    "aliases": []
+  },
+  "STP": {
+    "abbr": "STP",
+    "full_name": "Shielded Twisted Pair",
+    "pages": [
+      "104",
+      "105"
+    ],
+    "aliases": []
+  },
+  "TCP/IP": {
+    "abbr": "TCP/IP",
+    "full_name": "Transmission Control Protocol/Internet Protocol",
+    "pages": [
+      "48"
+    ],
+    "aliases": []
+  },
+  "TDMA": {
+    "abbr": "TDMA",
+    "full_name": "Time Division Multiple Access",
+    "pages": [
+      "59",
+      "196"
+    ],
+    "aliases": []
+  },
+  "Tỉ lệ bit lỗi": {
+    "abbr": "Tỉ lệ bit lỗi",
+    "full_name": "Tỉ lệ bit lỗi",
+    "pages": [
+      "67"
+    ],
+    "aliases": []
+  },
+  "Tỉ lệ lỗi còn lại": {
+    "abbr": "Tỉ lệ lỗi còn lại",
+    "full_name": "Tỉ lệ lỗi còn lại",
+    "pages": [
+      "68"
+    ],
+    "aliases": []
+  },
+  "Tính năng thời gian thực": {
+    "abbr": "Tính năng thời gian thực",
+    "full_name": "Tính năng thời gian thực",
+    "pages": [
+      "19"
+    ],
+    "aliases": []
+  },
+  "Token Bus": {
+    "abbr": "Token Bus",
+    "full_name": "Token Bus",
+    "pages": [
+      "60"
+    ],
+    "aliases": []
+  },
+  "Token Passing": {
+    "abbr": "Token Passing",
+    "full_name": "Token Passing",
+    "pages": [
+      "60"
+    ],
+    "aliases": []
+  },
+  "Token Ring": {
+    "abbr": "Token Ring",
+    "full_name": "Token Ring",
+    "pages": [
+      "60"
+    ],
+    "aliases": []
+  },
+  "Topology": {
+    "abbr": "Topology",
+    "full_name": "Topology",
+    "pages": [
+      "26"
+    ],
+    "aliases": []
+  },
+  "Thông tin đồng bộ nhịp": {
+    "abbr": "Thông tin đồng bộ nhịp",
+    "full_name": "Thông tin đồng bộ nhịp",
+    "pages": [
+      "77"
+    ],
+    "aliases": []
+  },
+  "Thời gian đáp ứng tối đa": {
+    "abbr": "Thời gian đáp ứng tối đa",
+    "full_name": "Thời gian đáp ứng tối đa",
+    "pages": [
+      "55"
+    ],
+    "aliases": []
+  },
+  "Trở đầu cuối": {
+    "abbr": "Trở đầu cuối",
+    "full_name": "Trở đầu cuối",
+    "pages": [
+      "85"
+    ],
+    "aliases": []
+  },
+  "Trunk-line/drop-line": {
+    "abbr": "Trunk-line/drop-line",
+    "full_name": "Trunk-line/drop-line",
+    "pages": [
+      "27"
+    ],
+    "aliases": []
+  },
+  "Truy nhập bus": {
+    "abbr": "Truy nhập bus",
+    "full_name": "Truy nhập bus",
+    "pages": [
+      "54"
+    ],
+    "aliases": []
+  },
+  "Truyền bit song song": {
+    "abbr": "Truyền bit song song",
+    "full_name": "Truyền bit song song",
+    "pages": [
+      "21"
+    ],
+    "aliases": []
+  },
+  "Truyền dẫn chênh lệch đối xứng": {
+    "abbr": "Truyền dẫn chênh lệch đối xứng",
+    "full_name": "Truyền dẫn chênh lệch đối xứng",
+    "pages": [
+      "83"
+    ],
+    "aliases": []
+  },
+  "Truyền dẫn không đối xứng": {
+    "abbr": "Truyền dẫn không đối xứng",
+    "full_name": "Truyền dẫn không đối xứng",
+    "pages": [
+      "82"
+    ],
+    "aliases": []
+  },
+  "Truyền đồng bộ": {
+    "abbr": "Truyền đồng bộ",
+    "full_name": "Truyền đồng bộ",
+    "pages": [
+      "22"
+    ],
+    "aliases": []
+  },
+  "Truyền hai chiều gián đoạn (half-duplex)": {
+    "abbr": "Truyền hai chiều gián đoạn (half-duplex)",
+    "full_name": "Truyền hai chiều gián đoạn (half-duplex)",
+    "pages": [
+      "23"
+    ],
+    "aliases": []
+  },
+  "Truyền hai chiều toàn phần (duplex)": {
+    "abbr": "Truyền hai chiều toàn phần (duplex)",
+    "full_name": "Truyền hai chiều toàn phần (duplex)",
+    "pages": [
+      "24"
+    ],
+    "aliases": []
+  },
+  "Truyền không đồng bộ": {
+    "abbr": "Truyền không đồng bộ",
+    "full_name": "Truyền không đồng bộ",
+    "pages": [
+      "22"
+    ],
+    "aliases": []
+  },
+  "Truyền một chiều (simplex)": {
+    "abbr": "Truyền một chiều (simplex)",
+    "full_name": "Truyền một chiều (simplex)",
+    "pages": [
+      "23"
+    ],
+    "aliases": []
+  },
+  "Truyền tải dải cơ sở": {
+    "abbr": "Truyền tải dải cơ sở",
+    "full_name": "Truyền tải dải cơ sở",
+    "pages": [
+      "20",
+      "24"
+    ],
+    "aliases": []
+  },
+  "Truyền tải dải mang": {
+    "abbr": "Truyền tải dải mang",
+    "full_name": "Truyền tải dải mang",
+    "pages": [
+      "24"
+    ],
+    "aliases": []
+  },
+  "Truyền tải dải rộng": {
+    "abbr": "Truyền tải dải rộng",
+    "full_name": "Truyền tải dải rộng",
+    "pages": [
+      "25"
+    ],
+    "aliases": []
+  },
+  "UART": {
+    "abbr": "UART",
+    "full_name": "Universal Asynchronous Receiver/Transmitter",
+    "pages": [
+      "37",
+      "113"
+    ],
+    "aliases": []
+  },
+  "UDP": {
+    "abbr": "UDP",
+    "full_name": "User Data Protocol",
+    "pages": [
+      "49"
+    ],
+    "aliases": []
+  },
+  "UTP": {
+    "abbr": "UTP",
+    "full_name": "Unshielded Twisted Pair",
+    "pages": [
+      "104",
+      "105"
+    ],
+    "aliases": []
+  },
+  "Vô tuyến": {
+    "abbr": "Vô tuyến",
+    "full_name": "Vô tuyến",
+    "pages": [
+      "111"
+    ],
+    "aliases": []
+  },
+  "Xử lý giao thức": {
+    "abbr": "Xử lý giao thức",
+    "full_name": "Xử lý giao thức",
+    "pages": [
+      "35",
+      "38"
+    ],
+    "aliases": []
+  },
+  "DP": {
+    "abbr": "DP",
+    "full_name": "Decentralized Periphery (PROFIBUS-DP)",
+    "pages": [
+      "149"
+    ],
+    "aliases": []
+  },
+  "PA": {
+    "abbr": "PA",
+    "full_name": "Process Automation (PROFIBUS-PA)",
+    "pages": [
+      "149"
+    ],
+    "aliases": []
+  },
+  "LAS": {
+    "abbr": "LAS",
+    "full_name": "Link Active Scheduler (Foundation Fieldbus)",
+    "pages": [
+      "227"
+    ],
+    "aliases": []
+  },
+  "VCR": {
+    "abbr": "VCR",
+    "full_name": "Virtual Communication Relationship (Foundation Fieldbus)",
+    "pages": [
+      "227"
+    ],
+    "aliases": []
+  },
+  "VFD": {
+    "abbr": "VFD",
+    "full_name": "Virtual Field Device (PROFIBUS-FMS)",
+    "pages": [
+      "145"
+    ],
+    "aliases": []
+  },
+  "DDLM": {
+    "abbr": "DDLM",
+    "full_name": "Direct Data Link Mapper (PROFIBUS-DP)",
+    "pages": [
+      "152"
+    ],
+    "aliases": []
+  },
+  "SAP": {
+    "abbr": "SAP",
+    "full_name": "Service Access Point",
+    "pages": [
+      "41"
+    ],
+    "aliases": []
+  },
+  "LSAP": {
+    "abbr": "LSAP",
+    "full_name": "Link Service Access Point",
+    "pages": [
+      "149"
+    ],
+    "aliases": []
+  },
+  "APM": {
+    "abbr": "APM",
+    "full_name": "Alternating Pulse Modulation (AS-i)",
+    "pages": [
+      "209"
+    ],
+    "aliases": []
+  },
+  "BEB": {
+    "abbr": "BEB",
+    "full_name": "Binary Exponential Backoff (Ethernet)",
+    "pages": [
+      "230"
+    ],
+    "aliases": []
+  }
+}
