@@ -1,0 +1,25 @@
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+.env
+out/
+ai4i_agent/data/
+ai4i_agent/models/
+ai4i_agent/index/bm25/
+ai4i_agent/index/faiss/
+ai4i_agent/index/chunk_ids.json
+ai4i_agent/eval/results_*.jsonl
+*.tar
+*.tar.gz
+
+# Keep competition PDFs/DOCX, HTML reference, plans, and internal docs local-only
+*.pdf
+*.docx
+AI4I_2026_thiet_ke_he_thong_agent.html
+plans/
+docs/
+.agentkit/
