@@ -1,0 +1,10 @@
+*.pdf
+*.docx
+.git
+__pycache__/
+*.py[cod]
+.pytest_cache/
+eval/
+tests/
+out/
+*.egg-info/
