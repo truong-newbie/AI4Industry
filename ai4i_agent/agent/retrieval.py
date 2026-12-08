@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import pickle
 import re
 from pathlib import Path
@@ -11,15 +12,22 @@ from typing import Any
 from agent.schemas import Citation, ParsedQuestion, RetrievalResult, load_config
 from index.build_index import build_rerank_text, tokenize_vi
 
+logger = logging.getLogger(__name__)
+
 _TYPO_CUES = ("lỗi in", "giống hệt", "mâu thuẫn", "in nhầm", "sai với chuẩn", "theo chuẩn thực tế")
 _REF_PATTERN = re.compile(r"(Hình|Bảng|Mục)\s+(\d+(?:\.\d+)+[a-z]?)", re.IGNORECASE)
 
 
-def estimate_tokens(text: str) -> int:
-    """Conservative Vietnamese + LaTeX token estimate (~1.7 tokens/word or chars/2.8)."""
+def estimate_tokens(text: str, tokenizer: Any = None) -> int:
+    """Estimate token count via local HF tokenizer when available, else conservative Vietnamese heuristic."""
     if not text:
         return 0
-    return max(int(len(text.split()) * 1.65), len(text) // 3)
+    if tokenizer is not None:
+        try:
+            return len(tokenizer.encode(text, add_special_tokens=False))
+        except Exception:
+            pass
+    return max(int(len(text.split()) * 2.2), len(text) // 3)
 
 
 def extract_notes(chunk: dict[str, Any]) -> tuple[list[str], list[str]]:
@@ -135,10 +143,27 @@ class HybridRetriever:
         self.faiss_index = None
         self.embed_model = None
         self.reranker = None
+        self._tokenizer = None
+        self.neural_errors: list[str] = []
+        self.neural_ready: bool = False
         if load_neural:
             self._init_neural_models(index_dir)
 
     def _init_neural_models(self, index_dir: Path) -> None:
+        # Try loading local tokenizer for accurate token budgeting
+        for tok_key in ("llm_model_dir", "embed_model_dir"):
+            tdir = Path(self.profile[tok_key])
+            if tdir.exists():
+                try:
+                    from transformers import AutoTokenizer  # type: ignore
+
+                    self._tokenizer = AutoTokenizer.from_pretrained(
+                        str(tdir), local_files_only=True, trust_remote_code=False
+                    )
+                    break
+                except Exception:
+                    pass
+
         faiss_path = index_dir / "faiss" / "chunks.index"
         if faiss_path.exists():
             try:
@@ -148,10 +173,18 @@ class HybridRetriever:
                 self.faiss_index = faiss.read_index(str(faiss_path))
                 edir = Path(self.profile["embed_model_dir"])
                 esrc = str(edir) if edir.exists() else self.profile["embed_model_name"]
-                self.embed_model = SentenceTransformer(esrc, device=self.profile.get("embed_device", "cpu"))
-            except Exception:
+                self.embed_model = SentenceTransformer(
+                    esrc,
+                    device=self.profile.get("embed_device", "cpu"),
+                    trust_remote_code=False,
+                )
+            except Exception as exc:
+                logger.exception("Failed to initialize FAISS / embedder: %s", exc)
+                self.neural_errors.append(f"embedder: {type(exc).__name__}: {exc}")
                 self.faiss_index = None
                 self.embed_model = None
+        else:
+            self.neural_errors.append(f"missing_faiss_index: {faiss_path}")
 
         try:
             from FlagEmbedding import FlagReranker  # type: ignore
@@ -159,10 +192,22 @@ class HybridRetriever:
             rdir = Path(self.profile["rerank_model_dir"])
             rsrc = str(rdir) if rdir.exists() else self.profile["rerank_model_name"]
             if Path(rsrc).exists() or not self._is_offline():
-                use_fp16 = self.profile.get("rerank_device", "cuda") != "cpu"
-                self.reranker = FlagReranker(rsrc, use_fp16=use_fp16)
-        except Exception:
+                rerank_dev = self.profile.get("rerank_device", "cuda")
+                use_fp16 = rerank_dev != "cpu"
+                self.reranker = FlagReranker(
+                    rsrc,
+                    use_fp16=use_fp16,
+                    devices=[rerank_dev],
+                    trust_remote_code=False,
+                )
+        except Exception as exc:
+            logger.exception("Failed to initialize FlagReranker: %s", exc)
+            self.neural_errors.append(f"reranker: {type(exc).__name__}: {exc}")
             self.reranker = None
+
+        self.neural_ready = bool(self.faiss_index is not None and self.embed_model is not None)
+        if self.rcfg.get("strict_neural", False) and not self.neural_ready:
+            raise RuntimeError(f"strict_neural enabled but neural retrieval failed: {self.neural_errors}")
 
     @staticmethod
     def _is_offline() -> bool:
@@ -298,10 +343,16 @@ class HybridRetriever:
 
         for cid in direct_ids:
             _push(cid)
+        for cid in list(ordered):
+            c = self.cid_map[cid]
+            for link in c.get("links", []):
+                _push(link.get("chunk_id"))
+            for ref_cid in c.get("referenced_by", []):
+                _push(ref_cid)
         for cid in seed_ids:
             _push(cid)
 
-        # Follow BOTH outbound links and inbound referenced_by (e.g., Bảng 4.8 c0454 <- c0452)
+        # Follow BOTH outbound links and inbound referenced_by for seed chunks as well
         for cid in list(ordered):
             c = self.cid_map[cid]
             for link in c.get("links", []):
@@ -370,8 +421,13 @@ class HybridRetriever:
 
         card_blocks, card_names = self._select_cards(pq, candidate_order)
         max_tokens = int(self.rcfg.get("max_context_tokens", 3500))
-        cards_tokens = sum(estimate_tokens(b) + 4 for b in card_blocks)
-        chunk_budget = max(800, max_tokens - cards_tokens)
+        cards_tokens = sum(estimate_tokens(b, self._tokenizer) + 4 for b in card_blocks)
+        while card_blocks and cards_tokens > max(0, max_tokens - 600):
+            card_blocks.pop(0)
+            if card_names:
+                card_names.pop(0)
+            cards_tokens = sum(estimate_tokens(b, self._tokenizer) + 4 for b in card_blocks)
+        chunk_budget = max(0, max_tokens - cards_tokens)
 
         chosen_blocks: list[str] = []
         chosen_ids: list[str] = []
@@ -384,9 +440,15 @@ class HybridRetriever:
             block, has_typo, typo_note = format_chunk_context(c)
             header = f"--- CHUNK {cid} ({c.get('breadcrumb', '')}) ---\n"
             full_block = header + block
-            tok = estimate_tokens(full_block) + 4
-            if chosen_blocks and (used_tokens + tok > chunk_budget):
-                continue
+            tok = estimate_tokens(full_block, self._tokenizer) + 4
+            if used_tokens + tok > chunk_budget:
+                if not chosen_blocks and chunk_budget > 40:
+                    # Truncate first chunk to strictly stay under max_tokens
+                    max_chars = max(120, (chunk_budget - 4) * 3)
+                    full_block = full_block[:max_chars]
+                    tok = estimate_tokens(full_block, self._tokenizer) + 4
+                else:
+                    continue
             chosen_blocks.append(full_block)
             chosen_ids.append(cid)
             used_tokens += tok
@@ -414,5 +476,5 @@ class HybridRetriever:
             citations=citations,
             has_book_typo_note=any_typo,
             injected_cards=card_names,
-            context_tokens_est=estimate_tokens(context_text),
+            context_tokens_est=estimate_tokens(context_text, self._tokenizer),
         )

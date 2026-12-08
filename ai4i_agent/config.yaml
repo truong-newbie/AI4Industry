@@ -58,7 +58,7 @@ profiles:
     gpu_memory_utilization: 0.85
     max_model_len: 12288
     embed_model_dir: "models/embed"
-    embed_model_name: "BAAI/bge-m3"
+    embed_model_name: "Qwen/Qwen3-Embedding-0.6B"
     embed_device: "cuda"
     rerank_model_dir: "models/reranker"
     rerank_model_name: "BAAI/bge-reranker-v2-m3"

@@ -7,8 +7,9 @@ import json
 import time
 from pathlib import Path
 
+from agent.parser import parse_question
 from agent.retrieval import HybridRetriever
-from agent.schemas import ParsedQuestion, serialize_question
+from agent.schemas import serialize_question
 
 
 def evaluate_retrieval(
@@ -20,7 +21,8 @@ def evaluate_retrieval(
     retriever = HybridRetriever(config_path=config_path, load_neural=not lexical_only)
     items = [json.loads(l) for l in Path(dev_path).read_text(encoding="utf-8").splitlines() if l.strip()]
 
-    hits = 0
+    hits_topk = 0
+    hits_expanded = 0
     mrr_sum = 0.0
     latencies: list[float] = []
     for item in items:
@@ -31,22 +33,18 @@ def evaluate_retrieval(
         else:
             opt_dict = opts
         raw = serialize_question(item["question"], opt_dict)
-        pq = ParsedQuestion(
-            raw_question=raw,
-            stem=item["question"],
-            options=opt_dict,
-            type=item.get("type", "single"),
-            is_calc=bool(item.get("is_calc", False)),
-        )
+        pq = parse_question(raw)
         t0 = time.perf_counter()
         res = retriever.retrieve(pq)
         latencies.append(time.perf_counter() - t0)
 
         gold = set(item.get("gold_chunk_ids", []))
         top_ids = res.chunk_ids[:top_k]
+        if gold & set(top_ids):
+            hits_topk += 1
         if gold & set(res.chunk_ids):
-            hits += 1
-        for rank, cid in enumerate(res.chunk_ids, start=1):
+            hits_expanded += 1
+        for rank, cid in enumerate(top_ids, start=1):
             if cid in gold:
                 mrr_sum += 1.0 / rank
                 break
@@ -56,8 +54,9 @@ def evaluate_retrieval(
     p95 = lat_sorted[int(0.95 * (len(lat_sorted) - 1))] if lat_sorted else 0.0
     return {
         "total_questions": len(items),
-        f"recall@{top_k}_expanded": round(hits / n, 4),
-        "mrr": round(mrr_sum / n, 4),
+        f"recall@{top_k}": round(hits_topk / n, 4),
+        f"recall@{top_k}_expanded": round(hits_expanded / n, 4),
+        f"mrr@{top_k}": round(mrr_sum / n, 4),
         "p95_latency_s": round(p95, 4),
     }
 
