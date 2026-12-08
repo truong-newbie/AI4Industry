@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import math
 import re
+import time
 from typing import Any
 
 import httpx
@@ -12,11 +14,11 @@ import httpx
 from agent.prompts import (
     CALC_CODE_JSON_SCHEMA,
     LOOKUP_JSON_SCHEMA,
-    OPTION_JUDGEMENT_JSON_SCHEMA,
     SYSTEM_PROMPT,
     build_calc_code_prompt,
     build_lookup_prompt,
     build_option_judgement_prompt,
+    build_option_judgement_schema,
 )
 from agent.schemas import AnswerResult, ConfidenceLevel, ParsedQuestion, RetrievalResult
 from agent.tools import python_calc
@@ -44,7 +46,11 @@ _UNIT_FACTORS: dict[str, tuple[str, float]] = {
 }
 
 _NUM_UNIT_RE = re.compile(
-    r"([+-]?\d+(?:[.,]\d+)?(?:\s*[eE][+-]?\d+)?)\s*(kbit/s|mbit/s|bit/s|kbps|mbps|mhz|khz|hz|µs|us|ms|ns|giây|km|cm|mm|m|s|%)?",
+    r"([+-]?\d+(?:[.,]\d+)?(?:\s*[eE][+-]?\d+)?)\s*(kbit/s|mbit/s|bit/s|kbps|mbps|mhz|khz|hz|µs|us|ms|ns|giây|km|cm|mm|m|s|%)?(?![a-zA-ZÀ-ỹ0-9_])",
+    re.IGNORECASE,
+)
+_UNIT_TOKEN_RE = re.compile(
+    r"(?<![a-zA-ZÀ-ỹ0-9_])(kbit/s|mbit/s|bit/s|kbps|mbps|mhz|khz|hz|µs|us|ms|ns|giây|km|cm|mm|m|s)(?![a-zA-ZÀ-ỹ0-9_])",
     re.IGNORECASE,
 )
 
@@ -97,7 +103,11 @@ def match_calc_to_option(
 
     val = float(calc_value)
     hint_low = unit_hint.lower().strip()
-    base_dim, hint_scale = _UNIT_FACTORS.get(hint_low, ("", 1.0))
+    if hint_low in _UNIT_FACTORS:
+        base_dim, hint_scale = _UNIT_FACTORS[hint_low]
+    else:
+        m_hint = _UNIT_TOKEN_RE.search(hint_low)
+        base_dim, hint_scale = _UNIT_FACTORS.get(m_hint.group(1).lower(), ("", 1.0)) if m_hint else ("", 1.0)
     val_si = val * hint_scale
 
     matched: list[str] = []
@@ -119,8 +129,17 @@ def match_calc_to_option(
                     break
                 continue
             opt_dim, opt_scale = _UNIT_FACTORS.get(opt_unit, ("", 1.0))
-            if base_dim and opt_dim == base_dim:
+            if base_dim and opt_dim:
+                if opt_dim != base_dim:
+                    continue
                 if math.isclose(opt_num * opt_scale, val_si, rel_tol=rel_tol, abs_tol=1e-12):
+                    matched.append(key)
+                    break
+            elif base_dim and not opt_dim:
+                # Only match unitless option text when calc has a known SI unit (skip "100 slave" / "100 mức")
+                if re.fullmatch(r"[+-]?\d+(?:[.,]\d+)?(?:\s*[eE][+-]?\d+)?", opt_text.strip()) and math.isclose(
+                    opt_num, val, rel_tol=rel_tol, abs_tol=1e-9
+                ):
                     matched.append(key)
                     break
             elif math.isclose(opt_num, val, rel_tol=rel_tol, abs_tol=1e-9):
@@ -164,7 +183,11 @@ class VLLMReasoner:
             "temperature": temperature,
             "max_tokens": max_tokens,
             "n": n,
-            "guided_json": json_schema,
+            "response_format": {
+                "type": "json_schema",
+                "json_schema": {"name": "ai4i_output", "schema": json_schema},
+            },
+            "chat_template_kwargs": {"enable_thinking": False},
         }
         resp = await client.post(
             f"{self.base_url}/chat/completions",
@@ -188,9 +211,10 @@ class VLLMReasoner:
         timeout_s: float,
     ) -> tuple[str, Any, str, str]:
         """Linear 2-step calculation: LLM -> guided python_code -> isolated python_calc (1 retry max)."""
+        deadline = time.monotonic() + timeout_s
         prompt = build_calc_code_prompt(pq, retrieval.context_text)
         res_list = await self._chat_json(
-            client, prompt, CALC_CODE_JSON_SCHEMA, max_tokens=max_tokens, temperature=0.0, n=1, timeout_s=timeout_s
+            client, prompt, CALC_CODE_JSON_SCHEMA, max_tokens=max_tokens, temperature=0.0, n=1, timeout_s=max(1.0, deadline - time.monotonic())
         )
         first = res_list[0]
         code = first.get("python_code", "")
@@ -199,17 +223,19 @@ class VLLMReasoner:
         calc_res = python_calc(code, timeout_s=float(self.rcfg.get("python_timeout_seconds", 2.0)))
 
         if not calc_res.get("ok"):
-            retry_prompt = build_calc_code_prompt(
-                pq, retrieval.context_text, previous_error=str(calc_res.get("error", "Execution error"))
-            )
-            res_retry = await self._chat_json(
-                client, retry_prompt, CALC_CODE_JSON_SCHEMA, max_tokens=max_tokens, temperature=0.0, n=1, timeout_s=timeout_s
-            )
-            first = res_retry[0]
-            code = first.get("python_code", "")
-            unit_note = first.get("unit_note", unit_note)
-            formula = first.get("formula", formula)
-            calc_res = python_calc(code, timeout_s=float(self.rcfg.get("python_timeout_seconds", 2.0)))
+            rem = deadline - time.monotonic()
+            if rem > 2.0:
+                retry_prompt = build_calc_code_prompt(
+                    pq, retrieval.context_text, previous_error=str(calc_res.get("error", "Execution error"))
+                )
+                res_retry = await self._chat_json(
+                    client, retry_prompt, CALC_CODE_JSON_SCHEMA, max_tokens=max_tokens, temperature=0.0, n=1, timeout_s=rem
+                )
+                first = res_retry[0]
+                code = first.get("python_code", "")
+                unit_note = first.get("unit_note", unit_note)
+                formula = first.get("formula", formula)
+                calc_res = python_calc(code, timeout_s=float(self.rcfg.get("python_timeout_seconds", 2.0)))
 
         trace = f"Formula: {formula} | Code: {code} | Result: {calc_res}"
         return trace, calc_res.get("value"), unit_note, first.get("reasoning", "")
@@ -222,8 +248,10 @@ class VLLMReasoner:
         fast: bool = False,
         n: int = 1,
         timeout_s: float = 30.0,
+        precomputed_calc: tuple[str, Any, str, str] | None = None,
     ) -> list[AnswerResult]:
         """Run 1 (or n parallel) decoupled inference pass(es) returning validated AnswerResult list."""
+        deadline = time.monotonic() + timeout_s
         valid_keys = set(pq.options.keys())
         max_tokens = 384 if fast else int(self.profile.get("max_cot_tokens", 512))
         temperature = 0.0 if (fast or n == 1) else 0.35
@@ -235,9 +263,13 @@ class VLLMReasoner:
         calc_note = ""
 
         if pq.is_calc:
-            python_trace, calc_val, unit_hint, calc_reasoning = await self.run_calc_prestep(
-                client, pq, retrieval, max_tokens=min(max_tokens, 512), timeout_s=max(3.0, timeout_s * 0.45)
-            )
+            if precomputed_calc is not None:
+                python_trace, calc_val, unit_hint, calc_reasoning = precomputed_calc
+            else:
+                calc_timeout = max(2.0, min(timeout_s * 0.45, deadline - time.monotonic() - 1.5))
+                python_trace, calc_val, unit_hint, calc_reasoning = await self.run_calc_prestep(
+                    client, pq, retrieval, max_tokens=min(max_tokens, 512), timeout_s=calc_timeout
+                )
             if calc_val is not None:
                 calc_note = f"Giá trị tính được từ Python: {calc_val} (ghi chú đơn vị: {unit_hint}). {calc_reasoning}"
                 if pq.type == "single":
@@ -260,11 +292,15 @@ class VLLMReasoner:
                             )
                         ]
 
+        rem_branch = deadline - time.monotonic()
+        if rem_branch <= 0.5:
+            raise asyncio.TimeoutError("No remaining budget for final reasoning step.")
+
         # Output Branch A (single) vs Branch B (multi / tf / single_negated)
         if pq.type == "single":
             prompt = build_lookup_prompt(pq, retrieval.context_text, calc_note=calc_note)
             raw_list = await self._chat_json(
-                client, prompt, LOOKUP_JSON_SCHEMA, max_tokens=max_tokens, temperature=temperature, n=n, timeout_s=timeout_s
+                client, prompt, LOOKUP_JSON_SCHEMA, max_tokens=max_tokens, temperature=temperature, n=n, timeout_s=rem_branch
             )
             results: list[AnswerResult] = []
             for item in raw_list:
@@ -290,8 +326,9 @@ class VLLMReasoner:
 
         # Branch B: multi | tf | single_negated (option-by-option evaluation)
         prompt = build_option_judgement_prompt(pq, retrieval.context_text, calc_note=calc_note)
+        option_schema = build_option_judgement_schema(list(pq.options.keys()))
         raw_list = await self._chat_json(
-            client, prompt, OPTION_JUDGEMENT_JSON_SCHEMA, max_tokens=max_tokens, temperature=temperature, n=n, timeout_s=timeout_s
+            client, prompt, option_schema, max_tokens=max_tokens, temperature=temperature, n=n, timeout_s=rem_branch
         )
         results = []
         for item in raw_list:
@@ -299,15 +336,15 @@ class VLLMReasoner:
             derived: list[str] = []
             ev_parts: list[str] = []
             for k in pq.options:
-                j = judgements.get(k) or judgements.get(k.upper()) or {}
-                if isinstance(j, dict):
-                    is_t = bool(j.get("is_true", False))
+                j = judgements.get(k) or judgements.get(k.upper())
+                if isinstance(j, dict) and "is_true" in j:
+                    is_t = bool(j["is_true"])
                     if (pq.type == "single_negated" and not is_t) or (pq.type != "single_negated" and is_t):
                         derived.append(k)
                     if ev := j.get("evidence"):
                         ev_parts.append(f"{k}: {ev}")
             ans = _canonicalize_answers(derived or item.get("answer", []), valid_keys)
-            if pq.type == "single_negated" and len(ans) > 1:
+            if pq.type in ("single_negated", "tf") and len(ans) > 1:
                 ans = [ans[0]]
             conf = item.get("confidence", "medium")
             if conf not in ("high", "medium", "low"):

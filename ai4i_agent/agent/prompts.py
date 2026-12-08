@@ -33,26 +33,33 @@ CALC_CODE_JSON_SCHEMA = {
     "required": ["reasoning", "formula", "unit_note", "python_code"],
 }
 
-OPTION_JUDGEMENT_JSON_SCHEMA = {
-    "type": "object",
-    "properties": {
-        "reasoning": {"type": "string"},
-        "judgements": {
-            "type": "object",
-            "additionalProperties": {
-                "type": "object",
-                "properties": {
-                    "is_true": {"type": "boolean"},
-                    "evidence": {"type": "string"},
-                },
-                "required": ["is_true", "evidence"],
-            },
+def build_option_judgement_schema(option_keys: list[str] | None = None) -> dict[str, Any]:
+    keys = option_keys or ["a", "b", "c", "d"]
+    opt_schema = {
+        "type": "object",
+        "properties": {
+            "is_true": {"type": "boolean"},
+            "evidence": {"type": "string"},
         },
-        "confidence": {"type": "string", "enum": ["high", "medium", "low"]},
-        "answer": {"type": "array", "items": {"type": "string"}, "minItems": 1},
-    },
-    "required": ["reasoning", "judgements", "confidence", "answer"],
-}
+        "required": ["is_true", "evidence"],
+    }
+    return {
+        "type": "object",
+        "properties": {
+            "reasoning": {"type": "string"},
+            "judgements": {
+                "type": "object",
+                "properties": {k: opt_schema for k in keys},
+                "required": list(keys),
+            },
+            "confidence": {"type": "string", "enum": ["high", "medium", "low"]},
+            "answer": {"type": "array", "items": {"type": "string"}, "minItems": 1},
+        },
+        "required": ["reasoning", "judgements", "confidence", "answer"],
+    }
+
+
+OPTION_JUDGEMENT_JSON_SCHEMA = build_option_judgement_schema()
 
 
 def format_options_block(pq: ParsedQuestion) -> str:

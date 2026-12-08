@@ -126,3 +126,28 @@ def test_end_to_end_watchdog_returns_fallback_and_cancels_slow_voting():
     finally:
         server.shutdown()
         server.server_close()
+
+
+def test_review_fixes_parser_matcher_branch_b_and_degraded_fallback():
+    # 1. Inline 'a)' in stem must not hijack line-start options
+    q_inline_stem = "Theo mục a) của chuẩn ISO, phát biểu nào đúng?\na) Ý 1\nb) Ý 2\nc) Ý 3\nd) Ý 4"
+    pq_inline = parse_question(q_inline_stem)
+    assert pq_inline.options == {"a": "Ý 1", "b": "Ý 2", "c": "Ý 3", "d": "Ý 4"}
+    assert "mục a)" in pq_inline.stem
+
+    # 2. Word-boundary and cross-dimension guards in match_calc_to_option
+    assert match_calc_to_option(100, {"a": "100 slave", "b": "200 slave"}, unit_hint="s") is None
+    assert match_calc_to_option(100, {"a": "100 mức", "b": "200 mức"}, unit_hint="m") is None
+    assert match_calc_to_option(4.95, {"a": "4,95 ms", "b": "10 ms"}, unit_hint="m") is None
+
+    # 3. Degraded fallback on unreachable vLLM returns safe AnswerResult instead of crashing
+    cfg = load_config()
+    cfg["reasoning"]["vllm_base_url"] = "http://127.0.0.1:9/v1"
+    cfg["reasoning"]["deadline_seconds"] = 2.0
+    agg = AnytimeAggregator(VLLMReasoner(cfg), cfg)
+    pq = parse_question("Câu hỏi kiểm tra lỗi?\na) Đáp án A\nb) Đáp án B")
+    ret = RetrievalResult(context_text="Ngữ cảnh", chunk_ids=["c0001"], citations=[Citation(chunk_id="c0001", citation="tr.1")])
+    degraded = asyncio.run(agg.solve_with_watchdog(pq, ret, start_monotonic=time.monotonic()))
+    assert degraded.used_fallback is True
+    assert degraded.confidence == "low"
+    assert degraded.answer == ["a"]

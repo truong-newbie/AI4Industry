@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import re
 import time
 from collections import Counter
@@ -12,6 +13,10 @@ import httpx
 
 from agent.reasoner import VLLMReasoner
 from agent.schemas import AnswerResult, ParsedQuestion, RetrievalResult
+
+logger = logging.getLogger(__name__)
+
+_LITERAL_GUARD_RE = re.compile(r"\b(?:sai|trừ|cả|tất cả)\b", re.IGNORECASE)
 
 
 def _evidence_matches_context(evidence: str, context_text: str) -> bool:
@@ -23,10 +28,12 @@ def _evidence_matches_context(evidence: str, context_text: str) -> bool:
 
 
 def can_early_return(pq: ParsedQuestion, retrieval: RetrievalResult, fallback: AnswerResult) -> bool:
-    """Guarded early return: blocked for typos, calc, multi/tf/negated, or compound options."""
+    """Guarded early return: blocked for typos, calc, multi/tf/negated, compound options, or guard keywords."""
     if pq.type != "single":
         return False
     if pq.is_calc or retrieval.has_book_typo_note or pq.has_negation_cue or pq.has_compound_option:
+        return False
+    if _LITERAL_GUARD_RE.search(pq.stem):
         return False
     if fallback.confidence != "high":
         return False
@@ -76,11 +83,25 @@ class AnytimeAggregator:
 
         async with httpx.AsyncClient() as client:
             rem_fb = max(2.0, min(25.0, deadline - time.monotonic()))
-            fb_list = await asyncio.wait_for(
-                self.reasoner.run_once(client, pq, retrieval, fast=True, n=1, timeout_s=rem_fb),
-                timeout=rem_fb,
-            )
-            fallback = fb_list[0]
+            try:
+                fb_list = await asyncio.wait_for(
+                    self.reasoner.run_once(client, pq, retrieval, fast=True, n=1, timeout_s=rem_fb),
+                    timeout=rem_fb,
+                )
+                fallback = fb_list[0]
+            except Exception as exc:
+                logger.warning("Fast fallback failed (%s: %s); returning degraded answer.", type(exc).__name__, exc)
+                default_opt = [sorted(pq.options.keys())[0]] if pq.options else ["a"]
+                return AnswerResult(
+                    answer=default_opt,
+                    question_type=pq.type,
+                    is_calc=pq.is_calc,
+                    reasoning=f"Degraded fallback due to {type(exc).__name__}: {exc}",
+                    citations=retrieval.citations,
+                    confidence="low",
+                    used_fallback=True,
+                    book_typo_notes=[c.typo_note for c in retrieval.citations if c.has_book_typo_note],
+                )
 
             if can_early_return(pq, retrieval, fallback):
                 return fallback
@@ -90,14 +111,31 @@ class AnytimeAggregator:
             if vote_n <= 1 or remaining <= min_vote_rem:
                 return fallback
 
+            precomputed_calc = None
+            if pq.is_calc and fallback.python_trace:
+                calc_val_parsed = None
+                if fallback.calc_value is not None:
+                    try:
+                        calc_val_parsed = float(fallback.calc_value) if "." in fallback.calc_value else int(fallback.calc_value)
+                    except ValueError:
+                        calc_val_parsed = fallback.calc_value
+                precomputed_calc = (fallback.python_trace, calc_val_parsed, "", fallback.reasoning)
+
             try:
                 voted_list = await asyncio.wait_for(
                     self.reasoner.run_once(
-                        client, pq, retrieval, fast=False, n=vote_n, timeout_s=max(1.0, remaining - 0.5)
+                        client,
+                        pq,
+                        retrieval,
+                        fast=False,
+                        n=vote_n,
+                        timeout_s=max(1.0, remaining - 0.5),
+                        precomputed_calc=precomputed_calc,
                     ),
                     timeout=max(1.0, remaining),
                 )
                 return aggregate_votes(voted_list, pq)
-            except (asyncio.TimeoutError, httpx.TimeoutException, httpx.HTTPError):
+            except Exception as exc:
                 # Exiting async with httpx.AsyncClient closes active streams so vLLM aborts server decoding
+                logger.warning("Voting pass failed (%s: %s); returning fast fallback.", type(exc).__name__, exc)
                 return fallback.model_copy(update={"used_fallback": True})
