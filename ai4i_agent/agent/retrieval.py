@@ -176,15 +176,21 @@ class HybridRetriever:
         if faiss_path.exists():
             try:
                 import faiss  # type: ignore
+                import torch  # type: ignore
                 from sentence_transformers import SentenceTransformer  # type: ignore
 
                 self.faiss_index = faiss.read_index(str(faiss_path))
                 edir = Path(self.profile["embed_model_dir"])
                 esrc = str(edir) if edir.exists() else self.profile["embed_model_name"]
+                embed_dev = self.profile.get("embed_device", "cpu")
+                if embed_dev.startswith("cuda") and not torch.cuda.is_available():
+                    embed_dev = "cpu"
+                model_kwargs = {"torch_dtype": torch.float16} if embed_dev.startswith("cuda") else {}
                 self.embed_model = SentenceTransformer(
                     esrc,
-                    device=self.profile.get("embed_device", "cpu"),
+                    device=embed_dev,
                     trust_remote_code=False,
+                    model_kwargs=model_kwargs,
                 )
             except Exception as exc:
                 logger.exception("Failed to initialize FAISS / embedder: %s", exc)
@@ -266,14 +272,18 @@ class HybridRetriever:
             return [self.chunks[idx]["id"] for idx, _ in hits]
         return []
 
-    def _dense_search(self, query_text: str, top_k: int) -> list[str]:
-        if self.faiss_index is None or self.embed_model is None:
+    def _dense_search_batch(self, queries: list[str], top_k: int) -> list[list[str]]:
+        if not queries or self.faiss_index is None or self.embed_model is None:
             return []
         import numpy as np
 
-        vec = self.embed_model.encode([query_text], normalize_embeddings=True, show_progress_bar=False)
-        _, ids = self.faiss_index.search(np.asarray(vec, dtype="float32"), min(top_k, len(self.chunks)))
-        return [self.chunks[int(i)]["id"] for i in ids[0] if 0 <= int(i) < len(self.chunks)]
+        vecs = self.embed_model.encode(queries, normalize_embeddings=True, batch_size=len(queries), show_progress_bar=False)
+        _, ids = self.faiss_index.search(np.asarray(vecs, dtype="float32"), min(top_k, len(self.chunks)))
+        return [[self.chunks[int(i)]["id"] for i in row if 0 <= int(i) < len(self.chunks)] for row in ids]
+
+    def _dense_search(self, query_text: str, top_k: int) -> list[str]:
+        res = self._dense_search_batch([query_text], top_k)
+        return res[0] if res else []
 
     def direct_ref_lookup(self, text: str) -> list[str]:
         """Resolve explicit mentions of Hình x.y[a-z], Bảng x.y, and Mục x.y via index_hinh_bang_muc.json."""
@@ -413,7 +423,7 @@ class HybridRetriever:
             b_hits = self._bm25_search(q, top_bm25)
             if b_hits:
                 ranked_lists.append(b_hits)
-            d_hits = self._dense_search(q, top_dense)
+        for d_hits in self._dense_search_batch(queries, top_dense):
             if d_hits:
                 ranked_lists.append(d_hits)
 
