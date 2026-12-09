@@ -77,7 +77,26 @@ def _parse_json_response(content: str) -> dict[str, Any]:
     except json.JSONDecodeError:
         m = re.search(r"\{.*\}", txt, flags=re.DOTALL)
         if m:
-            return json.loads(m.group(0))
+            try:
+                return json.loads(m.group(0))
+            except json.JSONDecodeError:
+                pass
+        # Salvage partial JSON when truncated by max_tokens after emitting "answer"
+        m_ans = re.search(r'"answer"\s*:\s*\[([^\]]+)\]', txt)
+        if m_ans:
+            ans_items = re.findall(r'"([^"]+)"', m_ans.group(1))
+            if ans_items:
+                m_conf = re.search(r'"confidence"\s*:\s*"(high|medium|low)"', txt)
+                m_cid = re.search(r'"chunk_id"\s*:\s*"([^"]*)"', txt)
+                m_ev = re.search(r'"evidence"\s*:\s*"([^"]*)', txt)
+                return {
+                    "answer": ans_items,
+                    "confidence": m_conf.group(1) if m_conf else "medium",
+                    "chunk_id": m_cid.group(1) if m_cid else "",
+                    "evidence": m_ev.group(1) if m_ev else "",
+                    "reasoning": "Salvaged from truncated JSON output.",
+                    "judgements": {},
+                }
         raise
 
 

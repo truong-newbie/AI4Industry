@@ -151,3 +151,12 @@ def test_review_fixes_parser_matcher_branch_b_and_degraded_fallback():
     assert degraded.used_fallback is True
     assert degraded.confidence == "low"
     assert degraded.answer == ["a"]
+
+    # 4. Salvage truncated JSON when answer was already emitted before max_tokens cutoff
+    from agent.reasoner import _parse_json_response
+
+    truncated = '{"answer": ["c"], "confidence": "high", "chunk_id": "c0100", "evidence": "Truncated mid-sentence'
+    salvaged = _parse_json_response(truncated)
+    assert salvaged["answer"] == ["c"]
+    assert salvaged["confidence"] == "high"
+    assert salvaged["chunk_id"] == "c0100"

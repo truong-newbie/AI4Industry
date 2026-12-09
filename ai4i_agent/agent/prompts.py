@@ -13,13 +13,13 @@ QUY TẮC BẮT BUỘC:
 LOOKUP_JSON_SCHEMA = {
     "type": "object",
     "properties": {
+        "answer": {"type": "array", "items": {"type": "string"}, "minItems": 1, "maxItems": 1},
+        "confidence": {"type": "string", "enum": ["high", "medium", "low"]},
         "chunk_id": {"type": "string"},
         "evidence": {"type": "string"},
-        "confidence": {"type": "string", "enum": ["high", "medium", "low"]},
-        "answer": {"type": "array", "items": {"type": "string"}, "minItems": 1, "maxItems": 1},
         "reasoning": {"type": "string"},
     },
-    "required": ["chunk_id", "evidence", "confidence", "answer", "reasoning"],
+    "required": ["answer", "confidence", "chunk_id", "evidence", "reasoning"],
 }
 
 CALC_CODE_JSON_SCHEMA = {
@@ -46,16 +46,16 @@ def build_option_judgement_schema(option_keys: list[str] | None = None) -> dict[
     return {
         "type": "object",
         "properties": {
+            "answer": {"type": "array", "items": {"type": "string"}, "minItems": 1},
+            "confidence": {"type": "string", "enum": ["high", "medium", "low"]},
             "judgements": {
                 "type": "object",
                 "properties": {k: opt_schema for k in keys},
                 "required": list(keys),
             },
-            "confidence": {"type": "string", "enum": ["high", "medium", "low"]},
-            "answer": {"type": "array", "items": {"type": "string"}, "minItems": 1},
             "reasoning": {"type": "string"},
         },
-        "required": ["judgements", "confidence", "answer", "reasoning"],
+        "required": ["answer", "confidence", "judgements", "reasoning"],
     }
 
 
@@ -71,8 +71,8 @@ def build_lookup_prompt(pq: ParsedQuestion, context: str, calc_note: str = "") -
     return (
         f"NGỮ CẢNH GIÁO TRÌNH:\n{context}\n{extra}\n"
         f"<question>\n{pq.stem}\n\nCác phương án:\n{format_options_block(pq)}\n</question>\n\n"
-        "Hãy trích nguyên văn câu làm căn cứ (evidence), nêu chunk_id, đánh giá độ tin cậy (high/medium/low), "
-        "và trả về đúng 1 ký tự đáp án trong mảng answer (ví dụ [\"a\"])."
+        "Hãy trích ngắn gọn 1 câu làm căn cứ (evidence tối đa 30 từ), nêu chunk_id, đánh giá độ tin cậy (high/medium/low), "
+        "reasoning tối đa 2 câu, và trả về đúng 1 ký tự đáp án trong mảng answer (ví dụ [\"a\"])."
     )
 
 
@@ -92,10 +92,10 @@ def build_calc_code_prompt(pq: ParsedQuestion, context: str, previous_error: str
 def build_option_judgement_prompt(pq: ParsedQuestion, context: str, calc_note: str = "") -> str:
     extra = f"\n[KẾT QUẢ TÍNH TOÁN PYTHON]\n{calc_note}\n" if calc_note else ""
     task_hint = (
-        "Câu hỏi PHỦ ĐỊNH (tìm phương án SAI / KHÔNG đúng): hãy chấm từng phương án is_true=true nếu phát biểu ĐÚNG theo sách, "
+        "Câu hỏi PHỦ ĐỊNH (tìm phương án SAI / KHÔNG đúng): hãy chấm ngắn gọn từng phương án (evidence <= 15 từ) is_true=true nếu phát biểu ĐÚNG theo sách, "
         "is_true=false nếu SAI, rồi chọn các chữ cái SAI vào mảng `answer`."
         if pq.type == "single_negated"
-        else "Câu hỏi NHIỀU ĐÁP ÁN / ĐÚNG-SAI: hãy chấm độc lập TỪNG phương án (is_true: true/false + trích dẫn evidence), "
+        else "Câu hỏi NHIỀU ĐÁP ÁN / ĐÚNG-SAI: hãy chấm độc lập TỪNG phương án ngắn gọn (is_true: true/false + evidence <= 15 từ), "
         "rồi đưa TẤT CẢ chữ cái có is_true=true vào mảng `answer`."
     )
     return (
