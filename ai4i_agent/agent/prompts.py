@@ -13,24 +13,24 @@ QUY TẮC BẮT BUỘC:
 LOOKUP_JSON_SCHEMA = {
     "type": "object",
     "properties": {
-        "reasoning": {"type": "string"},
         "chunk_id": {"type": "string"},
         "evidence": {"type": "string"},
         "confidence": {"type": "string", "enum": ["high", "medium", "low"]},
         "answer": {"type": "array", "items": {"type": "string"}, "minItems": 1, "maxItems": 1},
+        "reasoning": {"type": "string"},
     },
-    "required": ["reasoning", "chunk_id", "evidence", "confidence", "answer"],
+    "required": ["chunk_id", "evidence", "confidence", "answer", "reasoning"],
 }
 
 CALC_CODE_JSON_SCHEMA = {
     "type": "object",
     "properties": {
-        "reasoning": {"type": "string"},
         "formula": {"type": "string"},
         "unit_note": {"type": "string"},
         "python_code": {"type": "string"},
+        "reasoning": {"type": "string"},
     },
-    "required": ["reasoning", "formula", "unit_note", "python_code"],
+    "required": ["formula", "unit_note", "python_code", "reasoning"],
 }
 
 def build_option_judgement_schema(option_keys: list[str] | None = None) -> dict[str, Any]:
@@ -46,7 +46,6 @@ def build_option_judgement_schema(option_keys: list[str] | None = None) -> dict[
     return {
         "type": "object",
         "properties": {
-            "reasoning": {"type": "string"},
             "judgements": {
                 "type": "object",
                 "properties": {k: opt_schema for k in keys},
@@ -54,8 +53,9 @@ def build_option_judgement_schema(option_keys: list[str] | None = None) -> dict[
             },
             "confidence": {"type": "string", "enum": ["high", "medium", "low"]},
             "answer": {"type": "array", "items": {"type": "string"}, "minItems": 1},
+            "reasoning": {"type": "string"},
         },
-        "required": ["reasoning", "judgements", "confidence", "answer"],
+        "required": ["judgements", "confidence", "answer", "reasoning"],
     }
 
 
