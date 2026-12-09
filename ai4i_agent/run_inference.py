@@ -6,9 +6,14 @@ import argparse
 import csv
 import json
 import logging
+import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
+
+os.environ.setdefault("USE_TF", "0")
+os.environ.setdefault("USE_FLAX", "0")
+os.environ.setdefault("XLA_PYTHON_CLIENT_PREALLOCATE", "false")
 
 from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel, Field

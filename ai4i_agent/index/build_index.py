@@ -158,6 +158,11 @@ def build_indexes(config_path: str | None = None, lexical_only: bool = False) ->
     dense_built = False
     if not lexical_only:
         try:
+            import os
+
+            os.environ.setdefault("USE_TF", "0")
+            os.environ.setdefault("USE_FLAX", "0")
+            os.environ.setdefault("XLA_PYTHON_CLIENT_PREALLOCATE", "false")
             import faiss  # type: ignore
             import numpy as np
             import torch  # type: ignore
@@ -166,13 +171,16 @@ def build_indexes(config_path: str | None = None, lexical_only: bool = False) ->
             profile = cfg["active_profile"]
             local_dir = Path(profile["embed_model_dir"])
             model_source = str(local_dir) if local_dir.exists() else profile["embed_model_name"]
-            device = profile.get("embed_device", "cpu")
-            if device.startswith("cuda") and not torch.cuda.is_available():
-                print("[build_index] CUDA not available; falling back to CPU for embeddings.")
-                device = "cpu"
-            model = SentenceTransformer(model_source, device=device, trust_remote_code=False)
+            device = "cuda" if torch.cuda.is_available() else "cpu"
+            model_kwargs = {"torch_dtype": torch.float16} if device.startswith("cuda") else {}
+            model = SentenceTransformer(
+                model_source, device=device, trust_remote_code=False, model_kwargs=model_kwargs
+            )
             dense_texts = [build_dense_text(c) for c in chunks]
-            embs = model.encode(dense_texts, normalize_embeddings=True, batch_size=32, show_progress_bar=False)
+            batch_size = 4 if device.startswith("cuda") else 16
+            embs = model.encode(
+                dense_texts, normalize_embeddings=True, batch_size=batch_size, show_progress_bar=False
+            )
             embs_np = np.asarray(embs, dtype="float32")
             index = faiss.IndexFlatIP(embs_np.shape[1])
             index.add(embs_np)

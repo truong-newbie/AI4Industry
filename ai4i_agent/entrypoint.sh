@@ -8,7 +8,7 @@ if [ "$PROFILE" = "24gb_high" ]; then
   GPU_UTIL="0.85"
   MAX_LEN="12288"
 else
-  GPU_UTIL="0.68"
+  GPU_UTIL="0.60"
   MAX_LEN="8192"
 fi
 
