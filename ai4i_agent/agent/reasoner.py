@@ -253,7 +253,7 @@ class VLLMReasoner:
         """Run 1 (or n parallel) decoupled inference pass(es) returning validated AnswerResult list."""
         deadline = time.monotonic() + timeout_s
         valid_keys = set(pq.options.keys())
-        max_tokens = 384 if fast else int(self.profile.get("max_cot_tokens", 512))
+        max_tokens = 256 if fast else int(self.profile.get("max_cot_tokens", 512))
         temperature = 0.0 if (fast or n == 1) else 0.35
 
         python_trace = ""

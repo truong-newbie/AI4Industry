@@ -82,7 +82,7 @@ class AnytimeAggregator:
         min_vote_rem = float(self.rcfg.get("min_voting_remaining_seconds", 20.0))
 
         async with httpx.AsyncClient() as client:
-            rem_fb = max(2.0, min(25.0, deadline - time.monotonic()))
+            rem_fb = max(2.0, min(45.0, deadline - time.monotonic()))
             try:
                 fb_list = await asyncio.wait_for(
                     self.reasoner.run_once(client, pq, retrieval, fast=True, n=1, timeout_s=rem_fb),
