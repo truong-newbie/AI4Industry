@@ -21,6 +21,7 @@ def run_evaluation(
     config_path: str | Path | None = None,
     out_path: str | Path | None = None,
     limit: int | None = None,
+    resume: bool = False,
 ) -> dict:
     engine = AnswerEngine(config_path=config_path, load_neural=True)
     engine.warmup()
@@ -29,56 +30,81 @@ def run_evaluation(
     if limit is not None:
         items = items[:limit]
 
-    records = []
+    existing_records: dict[str, dict] = {}
+    out_p = Path(out_path) if out_path else None
+    if out_p:
+        out_p.parent.mkdir(parents=True, exist_ok=True)
+        if resume and out_p.exists():
+            for line in out_p.read_text(encoding="utf-8").splitlines():
+                if line.strip():
+                    rec = json.loads(line)
+                    existing_records[str(rec["id"])] = rec
+
+    records: list[dict] = []
     buckets: dict[str, list[bool]] = defaultdict(list)
     latencies: list[float] = []
     fallback_count = 0
     retrieval_hits = 0
 
-    for item in items:
-        raw = serialize_question(item["question"], item["options"])
-        res = engine.answer(raw)
-        pred = sorted(a.lower() for a in res.answer)
-        gold = sorted(a.lower() for a in item["answer"])
-        ok = pred == gold
+    out_fh = out_p.open("a" if (resume and out_p and out_p.exists()) else "w", encoding="utf-8") if out_p else None
+    try:
+        for idx, item in enumerate(items, start=1):
+            qid = str(item["id"])
+            if qid in existing_records:
+                rec = existing_records[qid]
+                ok = bool(rec["correct"])
+                ret_hit = bool(rec["retrieval_hit"])
+                used_fb = bool(rec["used_fallback"])
+                lat = float(rec["latency_s"])
+            else:
+                raw = serialize_question(item["question"], item["options"])
+                res = engine.answer(raw)
+                pred = sorted(a.lower() for a in res.answer)
+                gold = sorted(a.lower() for a in item["answer"])
+                ok = pred == gold
+                gold_chunks = set(item.get("gold_chunk_ids", []))
+                got_chunks = {c.chunk_id for c in res.citations}
+                ret_hit = bool(gold_chunks & got_chunks) if gold_chunks else True
+                used_fb = res.used_fallback
+                lat = res.latency_s
+                rec = {
+                    "id": item["id"],
+                    "correct": ok,
+                    "pred": pred,
+                    "gold": gold,
+                    "retrieval_hit": ret_hit,
+                    "latency_s": lat,
+                    "used_fallback": used_fb,
+                    "question_type_pred": res.question_type,
+                    "question_type_gold": item.get("type"),
+                    "is_calc_pred": res.is_calc,
+                    "is_calc_gold": item.get("is_calc"),
+                    "python_trace": res.python_trace,
+                    "citations": [c.chunk_id for c in res.citations],
+                }
+                if out_fh:
+                    out_fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+                    out_fh.flush()
 
-        buckets["overall"].append(ok)
-        buckets[f"type:{item.get('type', 'single')}"].append(ok)
-        if item.get("is_calc"):
-            buckets["is_calc"].append(ok)
-        if item.get("is_book_typo"):
-            buckets["is_book_typo"].append(ok)
+            records.append(rec)
+            buckets["overall"].append(ok)
+            buckets[f"type:{item.get('type', 'single')}"].append(ok)
+            if item.get("is_calc"):
+                buckets["is_calc"].append(ok)
+            if item.get("is_book_typo"):
+                buckets["is_book_typo"].append(ok)
+            if ret_hit:
+                retrieval_hits += 1
+            if used_fb:
+                fallback_count += 1
+            latencies.append(lat)
 
-        gold_chunks = set(item.get("gold_chunk_ids", []))
-        got_chunks = {c.chunk_id for c in res.citations}
-        ret_hit = bool(gold_chunks & got_chunks) if gold_chunks else True
-        if ret_hit:
-            retrieval_hits += 1
-
-        if res.used_fallback:
-            fallback_count += 1
-        latencies.append(res.latency_s)
-
-        records.append({
-            "id": item["id"],
-            "correct": ok,
-            "pred": pred,
-            "gold": gold,
-            "retrieval_hit": ret_hit,
-            "latency_s": res.latency_s,
-            "used_fallback": res.used_fallback,
-            "question_type_pred": res.question_type,
-            "question_type_gold": item.get("type"),
-            "is_calc_pred": res.is_calc,
-            "is_calc_gold": item.get("is_calc"),
-            "python_trace": res.python_trace,
-            "citations": [c.chunk_id for c in res.citations],
-        })
-
-    if out_path:
-        out_p = Path(out_path)
-        out_p.parent.mkdir(parents=True, exist_ok=True)
-        out_p.write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in records) + "\n", encoding="utf-8")
+            if idx % 10 == 0 or idx == len(items):
+                acc_so_far = sum(buckets["overall"]) / len(buckets["overall"])
+                print(f"[eval] {idx}/{len(items)} done | acc={acc_so_far:.3f} | fb={fallback_count}/{idx}", flush=True)
+    finally:
+        if out_fh:
+            out_fh.close()
 
     lat_s = sorted(latencies)
     n = max(1, len(items))
@@ -100,8 +126,9 @@ def main() -> None:
     parser.add_argument("--config", default=None)
     parser.add_argument("--out", default=None)
     parser.add_argument("--limit", type=int, default=None)
+    parser.add_argument("--resume", action="store_true")
     args = parser.parse_args()
-    summary = run_evaluation(args.dev, args.config, args.out, args.limit)
+    summary = run_evaluation(args.dev, args.config, args.out, args.limit, resume=args.resume)
     print(json.dumps(summary, ensure_ascii=False, indent=2))
 
 

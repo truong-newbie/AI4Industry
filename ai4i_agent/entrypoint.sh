@@ -22,6 +22,7 @@ python3 -m vllm.entrypoints.openai.api_server \
   --quantization awq \
   --gpu-memory-utilization "${GPU_UTIL}" \
   --max-model-len "${MAX_LEN}" \
+  --max-num-seqs 4 \
   --disable-log-requests &
 
 VLLM_PID=$!
