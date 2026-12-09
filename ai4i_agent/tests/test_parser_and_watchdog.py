@@ -185,3 +185,20 @@ def test_review_fixes_parser_matcher_branch_b_and_degraded_fallback():
 
     typo_prompt = build_lookup_prompt(pq, "ctx", has_book_typo_note=True)
     assert "[CẢNH BÁO SÁCH IN NHẦM]" in typo_prompt
+
+    # 7. Hardened parser formats + open-ended question + real-world typo cue
+    pq_paren = parse_question("Chọn chuẩn đúng:\n(a) 10BASE-T\n(b) RS-485\n(c) CAN\n(d) AS-i")
+    assert pq_paren.options == {"a": "10BASE-T", "b": "RS-485", "c": "CAN", "d": "AS-i"}
+    pq_colon_nospace = parse_question("Chọn chuẩn:\nA.10BASE-T\nB: RS-485\nC - Token Bus")
+    assert pq_colon_nospace.options == {"a": "10BASE-T", "b": "RS-485", "c": "Token Bus"}
+
+    from agent.reasoner import _canonicalize_answers
+
+    assert _canonicalize_answers(["100 m"], set()) == ["100 m"]
+    pq_open = parse_question("Tính thời gian bit ở tốc độ 1 Mbit/s?")
+    assert pq_open.options == {}
+    assert pq_open.is_calc is True
+    assert "Câu hỏi MỞ" in build_lookup_prompt(pq_open, "ctx")
+
+    pq_rw = parse_question("Theo chuẩn thực tế, Token Ring ứng IEEE nào?\na) 802.4\nb) 802.5")
+    assert "[CHÚ Ý]: Câu hỏi yêu cầu theo chuẩn thực tế" in build_lookup_prompt(pq_rw, "ctx", has_book_typo_note=True)

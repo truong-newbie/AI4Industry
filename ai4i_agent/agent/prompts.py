@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import re
+from typing import Any
+
 from agent.schemas import ParsedQuestion
 
 SYSTEM_PROMPT = """Bạn là trợ lý kỹ thuật trả lời trắc nghiệm từ giáo trình "Mạng truyền thông công nghiệp" (Hoàng Minh Sơn, 2006).
@@ -68,6 +71,23 @@ _TYPO_ALERT = (
     "trừ khi câu hỏi yêu cầu rõ \"theo chuẩn thực tế\".\n"
 )
 
+_TYPO_REALWORLD_ALERT = (
+    "\n[CHÚ Ý]: Câu hỏi yêu cầu theo chuẩn thực tế / đính chính lỗi in — hãy ưu tiên chuẩn thực tế được nêu trong phần [Ghi chú].\n"
+)
+
+_REALWORLD_CUE_RE = re.compile(
+    r"\b(?:theo\s+chuẩn\s+thực\s+tế|chuẩn\s+thực\s+tế|trên\s+thực\s+tế|đã\s+được\s+đính\s+chính)\b",
+    re.IGNORECASE,
+)
+
+
+def _typo_block(pq: ParsedQuestion, has_book_typo_note: bool) -> str:
+    if not has_book_typo_note:
+        return ""
+    if _REALWORLD_CUE_RE.search(pq.stem):
+        return _TYPO_REALWORLD_ALERT
+    return _TYPO_ALERT
+
 
 def format_options_block(pq: ParsedQuestion) -> str:
     return "\n".join(f"{k}) {v}" for k, v in pq.options.items())
@@ -77,20 +97,28 @@ def build_lookup_prompt(
     pq: ParsedQuestion, context: str, calc_note: str = "", has_book_typo_note: bool = False
 ) -> str:
     extra = f"\n[KẾT QUẢ TÍNH TOÁN PYTHON]\n{calc_note}\n" if calc_note else ""
-    typo_block = _TYPO_ALERT if has_book_typo_note else ""
-    return (
-        f"NGỮ CẢNH GIÁO TRÌNH:\n{context}\n{extra}{typo_block}\n"
-        f"<question>\n{pq.stem}\n\nCác phương án:\n{format_options_block(pq)}\n</question>\n\n"
-        "Hãy trích ngắn gọn 1 câu làm căn cứ (evidence tối đa 30 từ), nêu chunk_id, đánh giá độ tin cậy (high/medium/low), "
-        "reasoning tối đa 2 câu, và trả về đúng 1 ký tự đáp án trong mảng answer (ví dụ [\"a\"])."
-    )
+    typo_block = _typo_block(pq, has_book_typo_note)
+    if pq.options:
+        q_block = f"<question>\n{pq.stem}\n\nCác phương án:\n{format_options_block(pq)}\n</question>"
+        ans_hint = (
+            "Hãy trích ngắn gọn 1 câu làm căn cứ (evidence tối đa 30 từ), nêu chunk_id, đánh giá độ tin cậy (high/medium/low), "
+            "reasoning tối đa 2 câu, và trả về đúng 1 ký tự đáp án trong mảng answer (ví dụ [\"a\"])."
+        )
+    else:
+        q_block = f"<question>\n{pq.stem}\n</question>"
+        ans_hint = (
+            "Câu hỏi MỞ (không có phương án trắc nghiệm): hãy trích ngắn gọn 1 câu làm căn cứ (evidence tối đa 30 từ), "
+            "nêu chunk_id, đánh giá độ tin cậy, reasoning tối đa 2 câu, và trả về câu trả lời ngắn gọn chính xác trong mảng answer."
+        )
+    return f"NGỮ CẢNH GIÁO TRÌNH:\n{context}\n{extra}{typo_block}\n{q_block}\n\n{ans_hint}"
 
 
 def build_calc_code_prompt(pq: ParsedQuestion, context: str, previous_error: str = "") -> str:
     err_block = f"\nLỖI CODE LẦN TRƯỚC CẦN SỬA:\n{previous_error}\n" if previous_error else ""
+    opts_part = f"\n\nCác phương án:\n{format_options_block(pq)}" if pq.options else ""
     return (
         f"NGỮ CẢNH GIÁO TRÌNH & BẢNG CÔNG THỨC:\n{context}\n{err_block}\n"
-        f"<question>\n{pq.stem}\n\nCác phương án:\n{format_options_block(pq)}\n</question>\n\n"
+        f"<question>\n{pq.stem}{opts_part}\n</question>\n\n"
         "Hãy xác định công thức đúng, đổi đơn vị thống nhất (tính về mét, giây, bit/s nếu cần) và viết đoạn code Python ngắn "
         "vào trường `python_code` để gán kết quả cuối vào biến `result` (chỉ dùng `math` và các hàm có sẵn như "
         "`crc_remainder`, `crc_verify`, `parity`, `parity_2d`, `bit_stuff`, `bit_destuff`, `hamming_distance`, "
@@ -103,12 +131,12 @@ def build_option_judgement_prompt(
     pq: ParsedQuestion, context: str, calc_note: str = "", has_book_typo_note: bool = False
 ) -> str:
     extra = f"\n[KẾT QUẢ TÍNH TOÁN PYTHON]\n{calc_note}\n" if calc_note else ""
-    typo_block = _TYPO_ALERT if has_book_typo_note else ""
+    typo_block = _typo_block(pq, has_book_typo_note)
     task_hint = (
-        "Câu hỏi PHỦ ĐỊNH (tìm phương án SAI / KHÔNG đúng): hãy chấm ngắn gọn từng phương án (evidence <= 12 từ) is_true=true nếu phát biểu ĐÚNG theo sách, "
-        "is_true=false nếu SAI, rồi chọn các chữ cái SAI vào mảng `answer`."
+        "Câu hỏi PHỦ ĐỊNH (tìm phương án SAI / KHÔNG đúng): hãy chấm ngắn gọn từng phương án (evidence <= 12 từ; chú ý soi kỹ từ tuyệt đối như 'chỉ', 'duy nhất', 'luôn', 'bắt buộc', 'không') "
+        "is_true=true nếu phát biểu ĐÚNG theo sách, is_true=false nếu SAI, rồi chọn các chữ cái SAI vào mảng `answer`."
         if pq.type == "single_negated"
-        else "Câu hỏi NHIỀU ĐÁP ÁN / ĐÚNG-SAI: hãy chấm độc lập TỪNG phương án ngắn gọn (is_true: true/false + evidence <= 12 từ), "
+        else "Câu hỏi NHIỀU ĐÁP ÁN / ĐÚNG-SAI: hãy chấm độc lập TỪNG phương án ngắn gọn (is_true: true/false + evidence <= 12 từ; chú ý soi kỹ từ tuyệt đối như 'chỉ', 'duy nhất', 'luôn', 'bắt buộc', 'không', 'tất cả'), "
         "rồi đưa TẤT CẢ chữ cái có is_true=true vào mảng `answer`."
     )
     return (

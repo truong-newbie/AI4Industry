@@ -6,9 +6,13 @@ import re
 
 from agent.schemas import ParsedQuestion, QuestionType
 
-# Match line-start options first, then inline options: "a) 10BASE-T b) 10BASE2" or "A. ..."
-_LINE_OPTION_TOKEN_RE = re.compile(r"(?:^|\n)\s*([a-fA-F])[\)\.]\s+")
-_OPTION_TOKEN_RE = re.compile(r"(?:^|[\s\n])([a-fA-F])[\)\.]\s+")
+# Match line-start options first (a), a., a:, (a), A -), then inline options
+_LINE_OPTION_TOKEN_RE = re.compile(
+    r"(?:^|\n)\s*(?:\((?P<lbl1>[a-fA-F])\)\s*|(?P<lbl2>[a-fA-F])(?:[\)\.:]\s*|\s+-\s+))"
+)
+_OPTION_TOKEN_RE = re.compile(
+    r"(?:^|[\s\n])(?:\((?P<lbl1>[a-fA-F])\)\s+|(?P<lbl2>[a-fA-F])(?:[\)\.:]|\s+-)\s+)"
+)
 
 _NEGATION_RE = re.compile(
     r"\bkhông\s+(?:đúng|chính\s+xác|thuộc)\b"
@@ -26,7 +30,10 @@ _MULTI_RE = re.compile(
     re.IGNORECASE,
 )
 
-_TF_RE = re.compile(r"\bđúng\s*/\s*sai\b|\bđúng\s+hay\s+sai\b|\btrue\s*/\s*false\b", re.IGNORECASE)
+_TF_RE = re.compile(
+    r"\bđúng\s*/\s*sai\b|\bđúng\s+hay\s+sai\b|\btrue\s*/\s*false\b|\bnhận\s+định\s+(?:trên|sau)\s+(?:là\s+)?đúng\s+hay\s+sai\b",
+    re.IGNORECASE,
+)
 
 _COMPOUND_OPT_RE = re.compile(
     r"\bcả\s+[a-d]\s*(?:và|,)\s*[a-d]\b|\btất\s+cả\s+(?:các|những)?\s*(?:phương án|đáp án|ý trên)?\b",
@@ -61,16 +68,20 @@ _EXPLICIT_CALC_VERB_RE = re.compile(
 )
 
 
+def _match_opt_label(m: re.Match[str]) -> str:
+    return (m.group("lbl1") or m.group("lbl2")).lower()
+
+
 def _extract_sequential_options(matches: list[re.Match[str]]) -> list[re.Match[str]]:
     """Find the best sequential a, b, c... run (preferring the last valid start if inline 'a)' appeared in stem)."""
     best: list[re.Match[str]] = []
     for idx, m in enumerate(matches):
-        if m.group(1).lower() != "a":
+        if _match_opt_label(m) != "a":
             continue
         run = [m]
         expected_ord = ord("b")
         for nxt in matches[idx + 1 :]:
-            if ord(nxt.group(1).lower()) == expected_ord:
+            if ord(_match_opt_label(nxt)) == expected_ord:
                 run.append(nxt)
                 expected_ord += 1
         if len(run) >= len(best):
@@ -93,7 +104,7 @@ def _split_stem_and_options(raw_question: str) -> tuple[str, dict[str, str]]:
     stem = text[: valid[0].start()].strip()
     options: dict[str, str] = {}
     for i, m in enumerate(valid):
-        key = m.group(1).lower()
+        key = _match_opt_label(m)
         start = m.end()
         end = valid[i + 1].start() if i + 1 < len(valid) else len(text)
         options[key] = text[start:end].strip().rstrip(";")
@@ -123,7 +134,7 @@ def parse_question(raw_question: str) -> ParsedQuestion:
     stem_for_nums = _REF_NUM_STRIP_RE.sub("", stem)
     num_count = len(re.findall(r"\d+(?:[.,]\d+)?", stem_for_nums))
     has_intent = bool(_CALC_INTENT_RE.search(stem))
-    has_operands = bool(_CALC_OPERAND_RE.search(stem_for_nums)) or num_count >= 2
+    has_operands = bool(_CALC_OPERAND_RE.search(stem_for_nums)) or (q_type != "tf" and num_count >= 2)
     is_table_lookup = bool(_CALC_TABLE_LOOKUP_RE.search(stem)) and not bool(_EXPLICIT_CALC_VERB_RE.search(stem))
     is_calc = bool(has_intent and has_operands and not is_table_lookup)
 

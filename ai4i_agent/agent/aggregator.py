@@ -94,7 +94,7 @@ class AnytimeAggregator:
                 fallback = fb_list[0]
             except Exception as exc:
                 logger.warning("Fast fallback failed (%s: %s); returning degraded answer.", type(exc).__name__, exc)
-                default_opt = [sorted(pq.options.keys())[0]] if pq.options else ["a"]
+                default_opt = [sorted(pq.options.keys())[0]] if pq.options else ["(Không có phương án — kiểm tra trích dẫn)"]
                 return AnswerResult(
                     answer=default_opt,
                     question_type=pq.type,

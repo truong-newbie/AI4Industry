@@ -87,7 +87,7 @@ async function solve(){
     const tb = document.getElementById('typoBox');
     if(d.book_typo_notes && d.book_typo_notes.length){
       tb.style.display = 'block';
-      tb.textContent = '[Ghi chú sách in] ' + d.book_typo_notes.join(' | ');
+      tb.textContent = 'Cảnh báo sách in nhầm ([Ghi chú]) — Hệ thống ưu tiên nguyên văn sách; nếu đề hỏi theo chuẩn thực tế hãy đối chiếu: ' + d.book_typo_notes.join(' | ');
     } else { tb.style.display = 'none'; }
     document.getElementById('reason').textContent = (d.reasoning || '') + (d.evidence ? ' | Dẫn chứng: "' + d.evidence + '"' : '');
     const pw = document.getElementById('pyWrap');

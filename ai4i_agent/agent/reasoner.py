@@ -59,12 +59,15 @@ _UNIT_TOKEN_RE = re.compile(
 
 
 def _canonicalize_answers(raw_ans: list[str], valid_keys: set[str]) -> list[str]:
+    if not valid_keys:
+        # Open-ended question without a/b/c/d options: preserve short non-empty answer strings
+        return [str(item).strip() for item in raw_ans if str(item).strip()][:3]
     cleaned: list[str] = []
     for item in raw_ans:
         tok = str(item).strip().lower().rstrip(".)")
         if tok in valid_keys and tok not in cleaned:
             cleaned.append(tok)
-    if not cleaned and valid_keys:
+    if not cleaned:
         return [sorted(valid_keys)[0]]
     return cleaned
 
@@ -306,6 +309,26 @@ class VLLMReasoner:
                     calc_val = None
             if calc_val is not None:
                 calc_note = f"Giá trị tính được từ Python: {calc_val} (ghi chú đơn vị: {unit_hint}). {calc_reasoning}"
+                if not pq.options:
+                    ans_text = (
+                        f"{calc_val} {unit_hint}".strip()
+                        if unit_hint and isinstance(calc_val, (int, float))
+                        else str(calc_val)
+                    )
+                    return [
+                        AnswerResult(
+                            answer=[ans_text],
+                            question_type=pq.type,
+                            is_calc=True,
+                            reasoning=calc_reasoning,
+                            python_trace=python_trace,
+                            calc_value=str(calc_val),
+                            citations=retrieval.citations,
+                            evidence=python_trace,
+                            confidence="high",
+                            book_typo_notes=[c.typo_note for c in retrieval.citations if c.has_book_typo_note],
+                        )
+                    ]
                 if pq.type == "single":
                     det_match = match_calc_to_option(
                         calc_val, pq.options, unit_hint=unit_hint, rel_tol=float(self.rcfg.get("numeric_rel_tol", 0.02))
@@ -330,8 +353,8 @@ class VLLMReasoner:
         if rem_branch <= 0.5:
             raise asyncio.TimeoutError("No remaining budget for final reasoning step.")
 
-        # Output Branch A (single) vs Branch B (multi / tf / single_negated)
-        if pq.type == "single":
+        # Output Branch A (single or open-ended without options) vs Branch B (multi / tf / single_negated)
+        if pq.type == "single" or not pq.options:
             prompt = build_lookup_prompt(
                 pq, retrieval.context_text, calc_note=calc_note, has_book_typo_note=retrieval.has_book_typo_note
             )
