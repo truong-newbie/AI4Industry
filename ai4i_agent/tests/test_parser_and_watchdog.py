@@ -160,3 +160,28 @@ def test_review_fixes_parser_matcher_branch_b_and_degraded_fallback():
     assert salvaged["answer"] == ["c"]
     assert salvaged["confidence"] == "high"
     assert salvaged["chunk_id"] == "c0100"
+
+    # 5. Salvage truncated Branch B judgements JSON & verify judgements precedes answer in schema
+    from agent.prompts import build_lookup_prompt, build_option_judgement_schema
+
+    schema_keys = list(build_option_judgement_schema(["a", "b", "c", "d"])["properties"].keys())
+    assert schema_keys.index("judgements") < schema_keys.index("answer")
+    trunc_b = '{"judgements": {"a": {"is_true": true, "evidence": "ok"}, "b": {"is_true": false, "evidence": "sai"}, "c": {"is_true": true, "evidence": "cut'
+    salv_b = _parse_json_response(trunc_b)
+    assert salv_b["judgements"]["a"]["is_true"] is True
+    assert salv_b["judgements"]["b"]["is_true"] is False
+    assert salv_b["judgements"]["c"]["is_true"] is True
+
+    # 6. Deterministic calc early return & book typo alert prompt
+    pq_calc = parse_question("Cho I = 110101 và G = 1011. Phần dư CRC bằng bao nhiêu?\na) 101\nb) 110\nc) 111\nd) 001")
+    ret_ok = RetrievalResult(context_text="CRC context", chunk_ids=["c0169"], has_book_typo_note=False)
+    fb_det = AnswerResult(
+        answer=["c"], is_calc=True, python_trace="Result: {'ok': True, 'value': '111'}",
+        evidence="Result: {'ok': True, 'value': '111'}", confidence="high",
+    )
+    assert can_early_return(pq_calc, ret_ok, fb_det) is True
+    fb_nondet = fb_det.model_copy(update={"evidence": "LLM guessed"})
+    assert can_early_return(pq_calc, ret_ok, fb_nondet) is False
+
+    typo_prompt = build_lookup_prompt(pq, "ctx", has_book_typo_note=True)
+    assert "[CẢNH BÁO SÁCH IN NHẦM]" in typo_prompt

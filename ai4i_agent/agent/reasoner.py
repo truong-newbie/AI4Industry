@@ -4,12 +4,15 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import math
 import re
 import time
 from typing import Any
 
 import httpx
+
+logger = logging.getLogger(__name__)
 
 from agent.prompts import (
     CALC_CODE_JSON_SCHEMA,
@@ -81,22 +84,30 @@ def _parse_json_response(content: str) -> dict[str, Any]:
                 return json.loads(m.group(0))
             except json.JSONDecodeError:
                 pass
-        # Salvage partial JSON when truncated by max_tokens after emitting "answer"
+        # Salvage partial JSON when truncated by max_tokens
+        judgements_salvaged: dict[str, dict[str, Any]] = {}
+        for m_j in re.finditer(
+            r'"([a-fA-F])"\s*:\s*\{\s*"is_true"\s*:\s*(true|false)(?:\s*,\s*"evidence"\s*:\s*"([^"]*)")?',
+            txt,
+        ):
+            judgements_salvaged[m_j.group(1).lower()] = {
+                "is_true": m_j.group(2) == "true",
+                "evidence": m_j.group(3) or "",
+            }
         m_ans = re.search(r'"answer"\s*:\s*\[([^\]]+)\]', txt)
-        if m_ans:
-            ans_items = re.findall(r'"([^"]+)"', m_ans.group(1))
-            if ans_items:
-                m_conf = re.search(r'"confidence"\s*:\s*"(high|medium|low)"', txt)
-                m_cid = re.search(r'"chunk_id"\s*:\s*"([^"]*)"', txt)
-                m_ev = re.search(r'"evidence"\s*:\s*"([^"]*)', txt)
-                return {
-                    "answer": ans_items,
-                    "confidence": m_conf.group(1) if m_conf else "medium",
-                    "chunk_id": m_cid.group(1) if m_cid else "",
-                    "evidence": m_ev.group(1) if m_ev else "",
-                    "reasoning": "Salvaged from truncated JSON output.",
-                    "judgements": {},
-                }
+        ans_items = re.findall(r'"([^"]+)"', m_ans.group(1)) if m_ans else []
+        if ans_items or judgements_salvaged:
+            m_conf = re.search(r'"confidence"\s*:\s*"(high|medium|low)"', txt)
+            m_cid = re.search(r'"chunk_id"\s*:\s*"([^"]*)"', txt)
+            m_ev = re.search(r'"evidence"\s*:\s*"([^"]*)', txt)
+            return {
+                "answer": ans_items,
+                "confidence": m_conf.group(1) if m_conf else "medium",
+                "chunk_id": m_cid.group(1) if m_cid else "",
+                "evidence": m_ev.group(1) if m_ev else "",
+                "reasoning": "Salvaged from truncated JSON output.",
+                "judgements": judgements_salvaged,
+            }
         raise
 
 
@@ -285,10 +296,14 @@ class VLLMReasoner:
             if precomputed_calc is not None:
                 python_trace, calc_val, unit_hint, calc_reasoning = precomputed_calc
             else:
-                calc_timeout = max(2.0, min(timeout_s * 0.45, deadline - time.monotonic() - 1.5))
-                python_trace, calc_val, unit_hint, calc_reasoning = await self.run_calc_prestep(
-                    client, pq, retrieval, max_tokens=min(max_tokens, 512), timeout_s=calc_timeout
-                )
+                calc_timeout = max(5.0, min(timeout_s * 0.72, deadline - time.monotonic() - 3.5))
+                try:
+                    python_trace, calc_val, unit_hint, calc_reasoning = await self.run_calc_prestep(
+                        client, pq, retrieval, max_tokens=min(max_tokens, 512), timeout_s=calc_timeout
+                    )
+                except Exception as exc:
+                    logger.warning("Calc prestep failed (%s: %s); falling back to direct LLM reasoning.", type(exc).__name__, exc)
+                    calc_val = None
             if calc_val is not None:
                 calc_note = f"Giá trị tính được từ Python: {calc_val} (ghi chú đơn vị: {unit_hint}). {calc_reasoning}"
                 if pq.type == "single":
@@ -317,7 +332,9 @@ class VLLMReasoner:
 
         # Output Branch A (single) vs Branch B (multi / tf / single_negated)
         if pq.type == "single":
-            prompt = build_lookup_prompt(pq, retrieval.context_text, calc_note=calc_note)
+            prompt = build_lookup_prompt(
+                pq, retrieval.context_text, calc_note=calc_note, has_book_typo_note=retrieval.has_book_typo_note
+            )
             raw_list = await self._chat_json(
                 client, prompt, LOOKUP_JSON_SCHEMA, max_tokens=max_tokens, temperature=temperature, n=n, timeout_s=rem_branch
             )
@@ -344,10 +361,13 @@ class VLLMReasoner:
             return results
 
         # Branch B: multi | tf | single_negated (option-by-option evaluation)
-        prompt = build_option_judgement_prompt(pq, retrieval.context_text, calc_note=calc_note)
+        prompt = build_option_judgement_prompt(
+            pq, retrieval.context_text, calc_note=calc_note, has_book_typo_note=retrieval.has_book_typo_note
+        )
         option_schema = build_option_judgement_schema(list(pq.options.keys()))
+        branch_b_tokens = 512 if fast else max(512, max_tokens)
         raw_list = await self._chat_json(
-            client, prompt, option_schema, max_tokens=max_tokens, temperature=temperature, n=n, timeout_s=rem_branch
+            client, prompt, option_schema, max_tokens=branch_b_tokens, temperature=temperature, n=n, timeout_s=rem_branch
         )
         results = []
         for item in raw_list:

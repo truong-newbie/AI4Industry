@@ -74,3 +74,13 @@ def test_global_context_token_budget_never_exceeded(lexical_retriever: HybridRet
     assert res.context_tokens_est <= max_cap
     assert "formulas_cheatsheet" in res.injected_cards
     assert estimate_tokens(res.context_text) == res.context_tokens_est
+
+
+def test_markdown_table_linearization_for_horizontal_profibus_table(lexical_retriever: HybridRetriever):
+    from agent.retrieval import format_chunk_context
+
+    c0335 = lexical_retriever.cid_map["c0335"]
+    formatted, _, _ = format_chunk_context(c0335)
+    assert "[Tóm tắt bảng theo từng cột/hàng]" in formatted
+    assert "Tốc độ (kbit/s) = 500 => Chiều dài (mét) = 400" in formatted
+    assert "Tốc độ (kbit/s) = 1500 => Chiều dài (mét) = 200" in formatted

@@ -28,15 +28,18 @@ def _evidence_matches_context(evidence: str, context_text: str) -> bool:
 
 
 def can_early_return(pq: ParsedQuestion, retrieval: RetrievalResult, fallback: AnswerResult) -> bool:
-    """Guarded early return: blocked for typos, calc, multi/tf/negated, compound options, or guard keywords."""
+    """Guarded early return: allows deterministic single-option calc match or verbatim-evidenced single lookup."""
     if pq.type != "single":
         return False
-    if pq.is_calc or retrieval.has_book_typo_note or pq.has_negation_cue or pq.has_compound_option:
+    if retrieval.has_book_typo_note or pq.has_negation_cue or pq.has_compound_option:
         return False
     if _LITERAL_GUARD_RE.search(pq.stem):
         return False
     if fallback.confidence != "high":
         return False
+    if pq.is_calc:
+        # Allow early return ONLY when python_calc deterministically matched exactly 1 option
+        return bool(fallback.python_trace) and fallback.evidence == fallback.python_trace
     return _evidence_matches_context(fallback.evidence, retrieval.context_text)
 
 
@@ -113,12 +116,17 @@ class AnytimeAggregator:
 
             precomputed_calc = None
             if pq.is_calc and fallback.python_trace:
-                calc_val_parsed = None
+                calc_val_parsed: Any = None
                 if fallback.calc_value is not None:
-                    try:
-                        calc_val_parsed = float(fallback.calc_value) if "." in fallback.calc_value else int(fallback.calc_value)
-                    except ValueError:
-                        calc_val_parsed = fallback.calc_value
+                    raw_cv = fallback.calc_value.strip()
+                    if re.fullmatch(r"[01]{2,}", raw_cv):
+                        # Preserve bitstrings as str (do NOT coerce '111' or '01111101' to int)
+                        calc_val_parsed = raw_cv
+                    else:
+                        try:
+                            calc_val_parsed = float(raw_cv) if "." in raw_cv else int(raw_cv)
+                        except ValueError:
+                            calc_val_parsed = fallback.calc_value
                 precomputed_calc = (fallback.python_trace, calc_val_parsed, "", fallback.reasoning)
 
             try:

@@ -67,12 +67,55 @@ def extract_notes(chunk: dict[str, Any]) -> tuple[list[str], list[str]]:
     return ghi_chu, ngu_canh
 
 
+def _linearize_markdown_tables(text: str) -> str:
+    """Append compact key-value pairs under Markdown tables to prevent 4B column-shift errors."""
+    lines = text.splitlines()
+    out: list[str] = []
+    i = 0
+    while i < len(lines):
+        if lines[i].strip().startswith("|") and i + 1 < len(lines) and re.match(r"^\s*\|[\s:\-\|]+\|\s*$", lines[i + 1]):
+            table_lines = [lines[i], lines[i + 1]]
+            i += 2
+            while i < len(lines) and lines[i].strip().startswith("|"):
+                table_lines.append(lines[i])
+                i += 1
+            out.extend(table_lines)
+            rows = [
+                [cell.strip() for cell in ln.strip().strip("|").split("|")]
+                for ln in table_lines
+                if not re.match(r"^\s*\|[\s:\-\|]+\|\s*$", ln)
+            ]
+            if len(rows) >= 2 and 2 <= len(rows[0]) <= 8 and len(rows) <= 16:
+                header = rows[0]
+                data_rows = rows[1:]
+                kv_lines: list[str] = []
+                if len(data_rows) == 1 and len(data_rows[0]) == len(header):
+                    # Horizontal key-value table (e.g., Bảng 4.1 PROFIBUS speed -> length)
+                    row_label = data_rows[0][0]
+                    for col_idx in range(1, len(header)):
+                        kv_lines.append(f"- {header[0]} = {header[col_idx]} => {row_label} = {data_rows[0][col_idx]}")
+                else:
+                    for r in data_rows:
+                        pairs = [f"{header[c]}: {r[c]}" for c in range(min(len(header), len(r))) if header[c] or r[c]]
+                        if pairs:
+                            kv_lines.append("- " + " | ".join(pairs))
+                if kv_lines:
+                    out.append("[Tóm tắt bảng theo từng cột/hàng]")
+                    out.extend(kv_lines)
+        else:
+            out.append(lines[i])
+            i += 1
+    return "\n".join(out)
+
+
 def format_chunk_context(chunk: dict[str, Any]) -> tuple[str, bool, str]:
-    """Format chunk text + preserved [Ghi chú] + [Ngữ cảnh] + [Nguồn] citation."""
+    """Format chunk text + linearized tables + preserved [Ghi chú] + [Ngữ cảnh] + [Nguồn] citation."""
     ghi_chu, ngu_canh = extract_notes(chunk)
-    parts = [chunk.get("text", "").strip()]
+    parts = [_linearize_markdown_tables(chunk.get("text", "").strip())]
     for note in ghi_chu:
-        parts.append(f"[Ghi chú] {note}")
+        parts.append(
+            f"[Ghi chú] (lỗi in sách — chỉ để giải thích thêm, KHÔNG đổi đáp án nếu đề hỏi theo nguyên văn giáo trình) {note}"
+        )
     for note in ngu_canh:
         parts.append(f"[Ngữ cảnh] {note}")
     if cit := chunk.get("citation"):

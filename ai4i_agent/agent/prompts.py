@@ -46,30 +46,40 @@ def build_option_judgement_schema(option_keys: list[str] | None = None) -> dict[
     return {
         "type": "object",
         "properties": {
-            "answer": {"type": "array", "items": {"type": "string"}, "minItems": 1},
-            "confidence": {"type": "string", "enum": ["high", "medium", "low"]},
             "judgements": {
                 "type": "object",
                 "properties": {k: opt_schema for k in keys},
                 "required": list(keys),
             },
+            "answer": {"type": "array", "items": {"type": "string"}, "minItems": 1},
+            "confidence": {"type": "string", "enum": ["high", "medium", "low"]},
             "reasoning": {"type": "string"},
         },
-        "required": ["answer", "confidence", "judgements", "reasoning"],
+        "required": ["judgements", "answer", "confidence", "reasoning"],
     }
 
 
 OPTION_JUDGEMENT_JSON_SCHEMA = build_option_judgement_schema()
 
 
+_TYPO_ALERT = (
+    "\n[CẢNH BÁO SÁCH IN NHẦM]: Ngữ cảnh có ghi chú chỉ ra giáo trình in khác chuẩn thực tế. "
+    "BẮT BUỘC chọn đáp án theo ĐÚNG NGUYÊN VĂN GIÁO TRÌNH Hoàng Minh Sơn (KHÔNG tự sửa theo kiến thức thực tế bên ngoài), "
+    "trừ khi câu hỏi yêu cầu rõ \"theo chuẩn thực tế\".\n"
+)
+
+
 def format_options_block(pq: ParsedQuestion) -> str:
     return "\n".join(f"{k}) {v}" for k, v in pq.options.items())
 
 
-def build_lookup_prompt(pq: ParsedQuestion, context: str, calc_note: str = "") -> str:
+def build_lookup_prompt(
+    pq: ParsedQuestion, context: str, calc_note: str = "", has_book_typo_note: bool = False
+) -> str:
     extra = f"\n[KẾT QUẢ TÍNH TOÁN PYTHON]\n{calc_note}\n" if calc_note else ""
+    typo_block = _TYPO_ALERT if has_book_typo_note else ""
     return (
-        f"NGỮ CẢNH GIÁO TRÌNH:\n{context}\n{extra}\n"
+        f"NGỮ CẢNH GIÁO TRÌNH:\n{context}\n{extra}{typo_block}\n"
         f"<question>\n{pq.stem}\n\nCác phương án:\n{format_options_block(pq)}\n</question>\n\n"
         "Hãy trích ngắn gọn 1 câu làm căn cứ (evidence tối đa 30 từ), nêu chunk_id, đánh giá độ tin cậy (high/medium/low), "
         "reasoning tối đa 2 câu, và trả về đúng 1 ký tự đáp án trong mảng answer (ví dụ [\"a\"])."
@@ -89,17 +99,20 @@ def build_calc_code_prompt(pq: ParsedQuestion, context: str, previous_error: str
     )
 
 
-def build_option_judgement_prompt(pq: ParsedQuestion, context: str, calc_note: str = "") -> str:
+def build_option_judgement_prompt(
+    pq: ParsedQuestion, context: str, calc_note: str = "", has_book_typo_note: bool = False
+) -> str:
     extra = f"\n[KẾT QUẢ TÍNH TOÁN PYTHON]\n{calc_note}\n" if calc_note else ""
+    typo_block = _TYPO_ALERT if has_book_typo_note else ""
     task_hint = (
-        "Câu hỏi PHỦ ĐỊNH (tìm phương án SAI / KHÔNG đúng): hãy chấm ngắn gọn từng phương án (evidence <= 15 từ) is_true=true nếu phát biểu ĐÚNG theo sách, "
+        "Câu hỏi PHỦ ĐỊNH (tìm phương án SAI / KHÔNG đúng): hãy chấm ngắn gọn từng phương án (evidence <= 12 từ) is_true=true nếu phát biểu ĐÚNG theo sách, "
         "is_true=false nếu SAI, rồi chọn các chữ cái SAI vào mảng `answer`."
         if pq.type == "single_negated"
-        else "Câu hỏi NHIỀU ĐÁP ÁN / ĐÚNG-SAI: hãy chấm độc lập TỪNG phương án ngắn gọn (is_true: true/false + evidence <= 15 từ), "
+        else "Câu hỏi NHIỀU ĐÁP ÁN / ĐÚNG-SAI: hãy chấm độc lập TỪNG phương án ngắn gọn (is_true: true/false + evidence <= 12 từ), "
         "rồi đưa TẤT CẢ chữ cái có is_true=true vào mảng `answer`."
     )
     return (
-        f"NGỮ CẢNH GIÁO TRÌNH:\n{context}\n{extra}\n"
+        f"NGỮ CẢNH GIÁO TRÌNH:\n{context}\n{extra}{typo_block}\n"
         f"<question>\n{pq.stem}\n\nCác phương án:\n{format_options_block(pq)}\n</question>\n\n"
         f"{task_hint}"
     )
