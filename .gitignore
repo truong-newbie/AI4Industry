@@ -9,6 +9,7 @@ venv/
 out/
 ai4i_agent/data/
 ai4i_agent/models/
+ai4i_agent/.hf_cache/
 ai4i_agent/index/bm25/
 ai4i_agent/index/faiss/
 ai4i_agent/index/chunk_ids.json

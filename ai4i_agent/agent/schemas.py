@@ -88,6 +88,20 @@ def resolve_path(raw_path: str | Path, base_dir: Path = PACKAGE_ROOT) -> Path:
     return p if p.is_absolute() else (base_dir / p).resolve()
 
 
+def _detect_auto_profile() -> str:
+    """Select 24gb_high when GPU >= 20 GiB VRAM, else 16gb_safe."""
+    try:
+        import torch  # type: ignore
+
+        if torch.cuda.is_available():
+            vram_gb = torch.cuda.get_device_properties(0).total_memory / (1024 ** 3)
+            if vram_gb >= 20.0:
+                return "24gb_high"
+    except Exception:
+        pass
+    return "16gb_safe"
+
+
 def load_config(config_path: str | Path | None = None) -> dict[str, Any]:
     """Load config.yaml with environment overrides for Docker/offline runtime."""
     cfg_file = Path(config_path) if config_path else (PACKAGE_ROOT / "config.yaml")
@@ -105,6 +119,8 @@ def load_config(config_path: str | Path | None = None) -> dict[str, Any]:
             paths[key] = str(resolve_path(paths[key], cfg_file.parent))
 
     active_profile = os.environ.get("MODEL_PROFILE") or cfg.get("default_profile", "16gb_safe")
+    if active_profile == "auto":
+        active_profile = _detect_auto_profile()
     if active_profile not in cfg.get("profiles", {}):
         raise ValueError(f"Unknown MODEL_PROFILE '{active_profile}' in {cfg_file}")
     cfg["active_profile_name"] = active_profile

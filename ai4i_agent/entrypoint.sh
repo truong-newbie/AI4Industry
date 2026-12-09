@@ -2,6 +2,15 @@
 set -euo pipefail
 
 PROFILE="${MODEL_PROFILE:-16gb_safe}"
+if [ "$PROFILE" = "auto" ]; then
+  VRAM_MB=$(nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits 2>/dev/null | head -n 1 | tr -d '[:space:]' || echo "0")
+  if [ -n "$VRAM_MB" ] && [ "$VRAM_MB" -ge 20000 ] 2>/dev/null; then
+    PROFILE="24gb_high"
+  else
+    PROFILE="16gb_safe"
+  fi
+fi
+export MODEL_PROFILE="$PROFILE"
 LLM_DIR="${AI4I_MODEL_DIR:-/app/models}/llm-4bit"
 
 if [ "$PROFILE" = "24gb_high" ]; then
@@ -39,8 +48,8 @@ cleanup() {
 trap cleanup EXIT INT TERM
 
 HEALTHY=0
-for i in $(seq 1 120); do
-  if curl -sf http://127.0.0.1:8000/health >/dev/null 2>&1; then
+for i in $(seq 1 240); do
+  if python3 -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)" >/dev/null 2>&1; then
     echo "[entrypoint] vLLM healthy after ${i}s."
     HEALTHY=1
     break
@@ -53,7 +62,7 @@ for i in $(seq 1 120); do
 done
 
 if [ "$HEALTHY" -ne 1 ]; then
-  echo "[entrypoint] ERROR: vLLM failed healthcheck after 120s." >&2
+  echo "[entrypoint] ERROR: vLLM failed healthcheck after 240s." >&2
   exit 1
 fi
 

@@ -1,0 +1,23 @@
+# Deployment compose for AI4Industry Challenge 2026 GPU server
+# BTC runs: docker-compose up -d (replace <DOCKERHUB_USER>/ai4i-agent:v1 and <BTC_PORT> before submitting)
+services:
+  ai4i-agent:
+    image: ${AI4I_IMAGE:-truongnewbie/ai4i-agent:v1}
+    container_name: ai4i-rag-agent
+    ports:
+      - "${BTC_PORT:-9008}:8080"
+    environment:
+      - MODEL_PROFILE=auto
+      - HF_HUB_OFFLINE=1
+      - TRANSFORMERS_OFFLINE=1
+      - VLLM_NO_USAGE_STATS=1
+      - VLLM_DO_NOT_TRACK=1
+      - DO_NOT_TRACK=1
+    restart: unless-stopped
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]

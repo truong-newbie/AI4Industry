@@ -19,7 +19,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /app
 
 COPY requirements.txt /app/requirements.txt
-RUN python3 -c "import importlib.metadata as m, pathlib; pkgs = ['torch', 'transformers', 'vllm']; lines = [f'{p}=={m.version(p)}' for p in pkgs if m.distributions()]; pathlib.Path('/tmp/base-constraints.txt').write_text('\n'.join(lines))" 2>/dev/null || true && \
+RUN python3 -c "import importlib.metadata as m, pathlib; installed = {d.metadata['Name'].lower(): d.version for d in m.distributions() if d.metadata and d.metadata.get('Name')}; lines = [f'{p}=={installed[p]}' for p in ('torch', 'transformers', 'vllm') if p in installed]; pathlib.Path('/tmp/base-constraints.txt').write_text('\n'.join(lines) + ('\n' if lines else ''))" && \
     pip3 install --no-cache-dir -c /tmp/base-constraints.txt -r /app/requirements.txt && \
     useradd -m -u 10001 ai4i
 
