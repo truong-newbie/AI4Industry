@@ -8,21 +8,20 @@ from pathlib import Path
 from agent.schemas import load_config
 from scripts.benchmark_llm import assert_under_7b
 
-# Fill exact verified commit SHAs before final Phase 5 image bake
 PINNED_MODELS = {
     "llm": {
         "repo_id": "Qwen/Qwen3-4B-AWQ",
-        "revision": "main",  # Replace with exact 40-char commit SHA after Phase 3 benchmark
+        "revision": "74d4bd2bd4bff9cafc9345221320bffb08b406a3",
         "local_subdir": "llm-4bit",
     },
     "embed": {
         "repo_id": "Qwen/Qwen3-Embedding-0.6B",
-        "revision": "main",
+        "revision": "97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3",
         "local_subdir": "embed",
     },
     "reranker": {
         "repo_id": "BAAI/bge-reranker-v2-m3",
-        "revision": "main",
+        "revision": "953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e",
         "local_subdir": "reranker",
     },
 }
