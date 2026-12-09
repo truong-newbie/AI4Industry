@@ -5,7 +5,7 @@ PROFILE="${MODEL_PROFILE:-16gb_safe}"
 LLM_DIR="${AI4I_MODEL_DIR:-/app/models}/llm-4bit"
 
 if [ "$PROFILE" = "24gb_high" ]; then
-  GPU_UTIL="0.85"
+  GPU_UTIL="0.78"
   MAX_LEN="12288"
 else
   GPU_UTIL="0.60"
