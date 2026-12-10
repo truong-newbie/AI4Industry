@@ -219,3 +219,8 @@ def test_review_fixes_parser_matcher_branch_b_and_degraded_fallback():
 
     # Explicit override beats heuristic
     assert parse_question("Câu hỏi bất kỳ?\na) A\nb) B\nc) C\nd) D", question_type="multi").type == "multi"
+
+    # 9. Implicit calculation & multi cues from 82Q benchmark
+    assert parse_question("Những cấu hình nào được xếp vào kiểu cấu trúc đường thẳng?\na) A\nb) B").type == "multi"
+    assert parse_question("Với tốc độ truyền 500 kbit/s, thời gian bit là 2 µs.\na) Đúng\nb) Sai").is_calc is True
+    assert parse_question("Để biểu diễn một màu trong số 16 màu cần bao nhiêu bit?\na) 2\nb) 4").is_calc is True

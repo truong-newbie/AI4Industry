@@ -25,7 +25,7 @@ _NEGATION_RE = re.compile(
 
 _MULTI_RE = re.compile(
     r"\bchọn\s+(?:tất cả|các|những|nhiều)\b"
-    r"|\bnhững\s+(?:phát biểu|đáp án|ý|câu|nhận định)\s+nào\b"
+    r"|\bnhững\s+(?:phát biểu|đáp án|ý|câu|nhận định|cấu hình)\s+nào\b"
     r"|\b(?:các|những)\s+(?:phương án|đáp án|khẳng định|phát biểu)\s+(?:đúng|sai)\b"
     r"|\bnhiều\s+(?:đáp\s+án|lựa\s+chọn|phương\s+án)\b"
     r"|\bmultiple[\s\-]*(?:choice|answer)\b",
@@ -62,10 +62,12 @@ _COMPOUND_OPT_RE = re.compile(
 _CALC_INTENT_RE = re.compile(
     r"(?:^|\.\s*|,\s*)(?:hãy\s+)?tính\b"
     r"|\btính\s+(?:thời gian|tốc độ|hiệu suất|chiều dài|dung lượng|chu kỳ|phần dư|giá trị|tổng|tỉ lệ|bit|khoảng cách)\b"
-    r"|\b(?:bằng|xấp xỉ|đạt|chiếm|nhỏ hơn|lớn hơn)\s+bao\s+nhiêu\b"
-    r"|\b(?:tối đa|tối thiểu|thời gian|chiều dài|tốc độ|hiệu suất|dung lượng|chu kỳ|xác suất|phần dư)\b[^?\n]{0,40}\b(?:là bao nhiêu|bằng mấy|bằng bao nhiêu)\b"
+    r"|\b(?:bằng|xấp xỉ|đạt|chiếm|nhỏ hơn|lớn hơn|dài hơn|ngắn hơn|tối thiểu|tối đa|cần|mất)\s+bao\s+nhiêu\b"
+    r"|\bmất\s+bao\s+nhiêu\s+thời\s+gian\b"
+    r"|\b(?:tối đa|tối thiểu|thời gian|chiều dài|tốc độ|hiệu suất|dung lượng|chu kỳ|xác suất|phần dư|điện áp)\b[^?\n]{0,40}\b(?:là bao nhiêu|bằng mấy|bằng bao nhiêu)\b"
+    r"|\b(?:xấp xỉ bằng)\s*$"
     r"|\bmất\s+bao\s+lâu\b|\bbị\s+giới\s+hạn\s+dưới\s+mức\s+nào\b|\bnằm\s+dưới\s+mức\s+nào\b"
-    r"|\b(?:chèn\s+bit|nhồi\s+bit|parity|tính\s+crc|phần dư\s+crc|chia\s+crc|mtbf|nyquist|shannon|khoảng\s+cách\s+hamming)\b",
+    r"|\b(?:chèn\s+bit|nhồi\s+bit|parity|tính\s+crc|phần dư\s+crc|chia\s+crc|theo phương pháp crc|mtbf|nyquist|shannon|khoảng\s+cách\s+hamming)\b",
     re.IGNORECASE,
 )
 
@@ -74,7 +76,7 @@ _REF_NUM_STRIP_RE = re.compile(r"\b(?:hình|bảng|mục|chương|tr\.?|trang)\s
 
 _CALC_OPERAND_RE = re.compile(
     r"(?:\b[01]{4,}\b)"  # binary sequence like 110101, 0111111
-    r"|(?:\d+(?:[.,]\d+)?\s*(?:mbit/s|kbit/s|bit/s|kbps|mbps|hz|khz|mhz|µs|us|ms|ns|km|m\b|byte|bit\b|mức|slave|trạm|bức điện|dB))",
+    r"|(?:\d+(?:[.,]\d+)?\s*(?:mbit/s|kbit/s|bit/s|kbps|mbps|hz|khz|mhz|µs|us|ms|ns|km|m\b|byte|bit\b|mức|slave|trạm|bức điện|dB|v\b|volt|màu))",
     re.IGNORECASE,
 )
 
@@ -225,8 +227,11 @@ def parse_question(
     # Gate is_calc on having BOTH calculation intent AND numeric/binary/unit operands (excluding section/table numbers)
     stem_for_nums = _REF_NUM_STRIP_RE.sub("", stem)
     num_count = len(re.findall(r"\d+(?:[.,]\d+)?", stem_for_nums))
-    has_intent = bool(_CALC_INTENT_RE.search(stem))
-    has_operands = bool(_CALC_OPERAND_RE.search(stem_for_nums)) or (q_type != "tf" and num_count >= 2)
+    operand_matches = _CALC_OPERAND_RE.findall(stem_for_nums)
+    has_intent = bool(_CALC_INTENT_RE.search(stem)) or (
+        len(operand_matches) >= 2 and (q_type == "tf" or bool(re.search(r"\blà\s*$", stem)))
+    )
+    has_operands = bool(operand_matches) or (q_type != "tf" and num_count >= 2)
     is_table_lookup = bool(_CALC_TABLE_LOOKUP_RE.search(stem)) and not bool(_EXPLICIT_CALC_VERB_RE.search(stem))
     is_calc = bool(has_intent and has_operands and not is_table_lookup)
 
