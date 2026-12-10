@@ -27,6 +27,9 @@ _UI_HTML = """<!DOCTYPE html>
   .ans-box{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
   .ans-pill{background:#dbeafe;color:var(--blue);font-size:26px;font-weight:800;padding:8px 20px;border-radius:10px;letter-spacing:.5px}
   .badge{font-size:12.5px;font-weight:600;padding:4px 10px;border-radius:999px;background:#eef2f7}
+  .type-bar{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;align-items:center}
+  .pill-btn{background:#eef2f7;color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:13px;font-weight:600;cursor:pointer}
+  .pill-btn.active{background:var(--blue);color:#fff;border-color:var(--blue)}
   .warn{border-left:4px solid var(--amber);background:#fef3c7;padding:10px 12px;border-radius:6px;margin:10px 0}
   pre{background:#111827;color:#e5e7eb;padding:10px 12px;border-radius:8px;overflow:auto;font-size:12.5px;margin:6px 0}
   .cit{border-top:1px dashed var(--line);padding:8px 0;font-size:13.5px}
@@ -38,8 +41,16 @@ _UI_HTML = """<!DOCTYPE html>
 <div class="wrap">
   <h1>AI4Industry Challenge 2026 — Giao diện Tra cứu & Đối kháng (&le; 90s/câu)</h1>
   <div class="card">
-    <label for="q" class="muted">Dán câu hỏi + các phương án (a/b/c/d hoặc Đúng/Sai):</label>
+    <label for="q" class="muted">Dán câu hỏi + các phương án (hệ thống tự nhận diện ghi chú hoặc chọn nhanh loại bên dưới):</label>
     <textarea id="q" placeholder="Ví dụ:&#10;Chuẩn mạng nào sử dụng cấu trúc hình sao và cáp xoắn cặp?&#10;a) 10BASE-T&#10;b) 10BASE2&#10;c) 10BASE5&#10;d) Token Ring"></textarea>
+    <div class="type-bar" id="typeBar">
+      <span class="muted">Loại câu:</span>
+      <button type="button" class="pill-btn active" data-type="auto" onclick="setType('auto', this)">Tự nhận diện</button>
+      <button type="button" class="pill-btn" data-type="single" onclick="setType('single', this)">Trắc nghiệm (1 đáp án)</button>
+      <button type="button" class="pill-btn" data-type="multi" onclick="setType('multi', this)">Nhiều đáp án</button>
+      <button type="button" class="pill-btn" data-type="tf" onclick="setType('tf', this)">Đúng / Sai</button>
+      <button type="button" class="pill-btn" data-type="single_negated" onclick="setType('single_negated', this)">Tìm câu SAI</button>
+    </div>
     <div class="row">
       <button id="btn" onclick="solve()">Giải đáp ngay (Ctrl+Enter)</button>
       <span id="timer" class="muted">Sẵn sàng</span>
@@ -61,6 +72,12 @@ _UI_HTML = """<!DOCTYPE html>
 </div>
 <script>
 const qEl = document.getElementById('q');
+let selectedType = 'auto';
+function setType(t, el){
+  selectedType = t;
+  document.querySelectorAll('.pill-btn').forEach(b => b.classList.remove('active'));
+  if(el) el.classList.add('active');
+}
 qEl.addEventListener('keydown', e => { if (e.ctrlKey && e.key === 'Enter') solve(); });
 async function solve(){
   const btn = document.getElementById('btn');
@@ -74,7 +91,7 @@ async function solve(){
     const r = await fetch('/answer', {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({question: text})
+      body: JSON.stringify({question: text, question_type: selectedType})
     });
     const d = await r.json();
     if(!r.ok) throw new Error(d.detail || 'Lỗi hệ thống');

@@ -202,3 +202,20 @@ def test_review_fixes_parser_matcher_branch_b_and_degraded_fallback():
 
     pq_rw = parse_question("Theo chuẩn thực tế, Token Ring ứng IEEE nào?\na) 802.4\nb) 802.5")
     assert "[CHÚ Ý]: Câu hỏi yêu cầu theo chuẩn thực tế" in build_lookup_prompt(pq_rw, "ctx", has_book_typo_note=True)
+
+    # 8. Header/footer explicit question-type tags + manual question_type override
+    q_footer_multi = "Các giao thức dùng RS-485 gồm:\na) PROFIBUS-DP\nb) Modbus RTU\nc) Ethernet\nd) AS-i\n(Chọn nhiều đáp án)"
+    pq_fm = parse_question(q_footer_multi)
+    assert pq_fm.type == "multi"
+    assert pq_fm.options["d"] == "AS-i"
+
+    q_header_tf_4 = "[Loại: Đúng - Sai]\na) Ý 1\nb) Ý 2\nc) Ý 3\nd) Ý 4"
+    pq_htf4 = parse_question(q_header_tf_4)
+    assert pq_htf4.type == "multi"
+    assert pq_htf4.stem == ""
+
+    q_header_mc_neg = "[Trắc nghiệm] Phát biểu nào SAI về CAN?\na) A\nb) B"
+    assert parse_question(q_header_mc_neg).type == "single_negated"
+
+    # Explicit override beats heuristic
+    assert parse_question("Câu hỏi bất kỳ?\na) A\nb) B\nc) C\nd) D", question_type="multi").type == "multi"

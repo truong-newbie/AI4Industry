@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from typing import Literal
 
 from agent.schemas import ParsedQuestion, QuestionType
 
@@ -23,15 +24,33 @@ _NEGATION_RE = re.compile(
 )
 
 _MULTI_RE = re.compile(
-    r"\bchọn\s+(?:tất cả|các|những)\b"
+    r"\bchọn\s+(?:tất cả|các|những|nhiều)\b"
     r"|\bnhững\s+(?:phát biểu|đáp án|ý|câu|nhận định)\s+nào\b"
     r"|\b(?:các|những)\s+(?:phương án|đáp án|khẳng định|phát biểu)\s+(?:đúng|sai)\b"
-    r"|\bnhiều\s+đáp\s+án\b",
+    r"|\bnhiều\s+(?:đáp\s+án|lựa\s+chọn|phương\s+án)\b"
+    r"|\bmultiple[\s\-]*(?:choice|answer)\b",
     re.IGNORECASE,
 )
 
 _TF_RE = re.compile(
-    r"\bđúng\s*/\s*sai\b|\bđúng\s+hay\s+sai\b|\btrue\s*/\s*false\b|\bnhận\s+định\s+(?:trên|sau)\s+(?:là\s+)?đúng\s+hay\s+sai\b",
+    r"\bđúng\s*[/\-]\s*sai\b|\bđúng\s+hay\s+sai\b|\btrue\s*[/\-]\s*false\b|\bnhận\s+định\s+(?:trên|sau)\s+(?:là\s+)?đúng\s+hay\s+sai\b",
+    re.IGNORECASE,
+)
+
+_EXPLICIT_LINE_TAG_RE = re.compile(
+    r"^(?:loại(?:\s+câu\s+hỏi)?|dạng(?:\s+câu\s+hỏi)?|hình\s+thức|type)\s*[:\-]\s*(.+)$",
+    re.IGNORECASE,
+)
+_LEADING_BRACKET_TAG_RE = re.compile(r"^\s*[\[\(]([^\]\)\n]{3,70})[\]\)]\s*(?:[:\-]\s*)?")
+_TRAILING_BRACKET_TAG_RE = re.compile(r"\s*[\[\(]([^\]\)\n]{3,70})[\]\)]\s*$")
+_TAG_MULTI_CUE_RE = re.compile(
+    r"\b(?:nhiều\s+(?:đáp\s+án|lựa\s+chọn|phương\s+án)|multiple[\s\-]*(?:choice|answer)|multi|chọn\s*(?:>=|từ)?\s*2)\b",
+    re.IGNORECASE,
+)
+_TAG_TF_CUE_RE = re.compile(r"\b(?:đúng\s*[/\-]?\s*sai|đúng\s+hay\s+sai|true\s*[/\-]?\s*false|tf)\b", re.IGNORECASE)
+_TAG_NEG_CUE_RE = re.compile(r"\b(?:phủ\s+định|single_negated|chọn\s+(?:câu|ý|phương án)\s+sai)\b", re.IGNORECASE)
+_TAG_SINGLE_CUE_RE = re.compile(
+    r"\b(?:trắc\s+nghiệm(?:\s+1\s+đáp\s+án)?|1\s+đáp\s+án|một\s+đáp\s+án|single[\s\-]*(?:choice)?|one[\s\-]*choice)\b",
     re.IGNORECASE,
 )
 
@@ -111,20 +130,93 @@ def _split_stem_and_options(raw_question: str) -> tuple[str, dict[str, str]]:
     return stem, options
 
 
-def parse_question(raw_question: str) -> ParsedQuestion:
+def normalize_question_type_label(raw_label: str | None) -> QuestionType | None:
+    """Normalize Vietnamese/English question-type labels into canonical QuestionType."""
+    if not raw_label:
+        return None
+    s = raw_label.strip().lower()
+    if not s or s == "auto":
+        return None
+    if s in ("single", "single_negated", "multi", "tf"):
+        return s  # type: ignore[return-value]
+    if _TAG_MULTI_CUE_RE.search(s):
+        return "multi"
+    if _TAG_TF_CUE_RE.search(s):
+        return "tf"
+    if _TAG_NEG_CUE_RE.search(s):
+        return "single_negated"
+    if _TAG_SINGLE_CUE_RE.search(s):
+        return "single"
+    return None
+
+
+def _extract_explicit_type_tag(raw_question: str) -> tuple[str, QuestionType | None]:
+    """Extract and strip header/footer type annotations without touching valid option content."""
+    detected: QuestionType | None = None
+    lines = raw_question.strip().splitlines()
+    kept_lines: list[str] = []
+
+    for idx, ln in enumerate(lines):
+        stripped = ln.strip()
+        # Only treat standalone label lines at top or bottom as metadata
+        if (idx == 0 or idx == len(lines) - 1) and (m_line := _EXPLICIT_LINE_TAG_RE.match(stripped)):
+            mapped = normalize_question_type_label(m_line.group(1))
+            if mapped is not None:
+                detected = detected or mapped
+                continue
+        if (idx == 0 or idx == len(lines) - 1) and len(lines) > 1:
+            if (m_full := re.fullmatch(r"[\[\(]([^\]\)]+)[\]\)]", stripped)):
+                mapped = normalize_question_type_label(m_full.group(1))
+                if mapped is not None:
+                    detected = detected or mapped
+                    continue
+        kept_lines.append(ln)
+
+    cleaned = "\n".join(kept_lines).strip()
+    if m_lead := _LEADING_BRACKET_TAG_RE.match(cleaned):
+        if (mapped := normalize_question_type_label(m_lead.group(1))) is not None:
+            detected = detected or mapped
+            cleaned = cleaned[m_lead.end() :].strip()
+
+    if m_trail := _TRAILING_BRACKET_TAG_RE.search(cleaned):
+        if (mapped := normalize_question_type_label(m_trail.group(1))) is not None:
+            detected = detected or mapped
+            cleaned = cleaned[: m_trail.start()].strip()
+
+    return cleaned or raw_question.strip(), detected
+
+
+def parse_question(
+    raw_question: str,
+    question_type: QuestionType | Literal["auto"] | None = None,
+) -> ParsedQuestion:
     """Parse raw question text into structured ParsedQuestion with decoupled is_calc and type."""
-    stem, options = _split_stem_and_options(raw_question)
+    cleaned_text, tag_type = _extract_explicit_type_tag(raw_question)
+    stem, options = _split_stem_and_options(cleaned_text)
 
     has_neg = bool(_NEGATION_RE.search(stem))
-    is_multi = bool(_MULTI_RE.search(stem))
+    is_multi = bool(_MULTI_RE.search(cleaned_text))
     is_tf = (len(options) == 2 and set(options.values()) == {"Đúng", "Sai"}) or bool(_TF_RE.search(stem))
     has_compound = any(_COMPOUND_OPT_RE.search(v) for v in options.values())
 
+    explicit_override = normalize_question_type_label(question_type) if question_type else None
     q_type: QuestionType
-    if is_multi:
+    if explicit_override is not None:
+        q_type = explicit_override
+    elif tag_type is not None:
+        if tag_type == "multi":
+            q_type = "multi"
+        elif tag_type == "tf":
+            q_type = "tf" if len(options) <= 2 else "multi"
+        elif tag_type == "single_negated":
+            q_type = "single_negated"
+        else:
+            # Tag like "[Trắc nghiệm]" still preserves negation check when stem asks for SAI/KHÔNG đúng
+            q_type = "single_negated" if has_neg else "single"
+    elif is_multi:
         q_type = "multi"
-    elif is_tf and len(options) <= 2:
-        q_type = "tf"
+    elif is_tf:
+        q_type = "tf" if len(options) <= 2 else "multi"
     elif has_neg:
         q_type = "single_negated"
     else:

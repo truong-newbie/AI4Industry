@@ -98,6 +98,7 @@ def test_fastapi_single_process_api_and_zero_cdn_ui():
             ui = client.get("/")
             assert ui.status_code == 200
             assert "http://" not in ui.text and "https://" not in ui.text
+            assert 'data-type="multi"' in ui.text and 'data-type="tf"' in ui.text
 
             ans = client.post(
                 "/answer",
@@ -107,6 +108,17 @@ def test_fastapi_single_process_api_and_zero_cdn_ui():
             data = ans.json()
             assert data["answer"] == ["a"]
             assert len(data["citations"]) >= 1
+
+            # Explicit question_type override via POST /answer
+            ans_multi = client.post(
+                "/answer",
+                json={
+                    "question": "Các chuẩn dùng RS-485?\na) PROFIBUS\nb) Modbus\nc) AS-i\nd) CAN",
+                    "question_type": "multi",
+                },
+            )
+            assert ans_multi.status_code == 200
+            assert ans_multi.json()["question_type"] == "multi"
 
             # Oversized question rejected cleanly with 422/400 and no stack trace
             bad = client.post("/answer", json={"question": "x" * 5000})

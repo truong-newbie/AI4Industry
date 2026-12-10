@@ -11,7 +11,7 @@ from agent.aggregator import AnytimeAggregator
 from agent.parser import parse_question
 from agent.reasoner import VLLMReasoner
 from agent.retrieval import HybridRetriever
-from agent.schemas import AnswerResult, load_config
+from agent.schemas import AnswerResult, QuestionType, load_config
 
 
 class AnswerEngine:
@@ -28,16 +28,18 @@ class AnswerEngine:
         pq = parse_question("Chuẩn mạng nào dùng cáp xoắn cặp?\na) 10BASE-T\nb) 10BASE2")
         self.retriever.retrieve(pq)
 
-    async def answer_async(self, raw_question: str) -> AnswerResult:
+    async def answer_async(
+        self, raw_question: str, question_type: QuestionType | str | None = None
+    ) -> AnswerResult:
         t0 = time.monotonic()
         max_chars = int(self.cfg["reasoning"].get("max_question_chars", 4000))
         safe_raw = raw_question[:max_chars]
 
-        pq = parse_question(safe_raw)
+        pq = parse_question(safe_raw, question_type=question_type)
         retrieval = self.retriever.retrieve(pq)
         result = await self.aggregator.solve_with_watchdog(pq, retrieval, start_monotonic=t0)
         return result.model_copy(update={"latency_s": round(time.monotonic() - t0, 3)})
 
-    def answer(self, raw_question: str) -> AnswerResult:
+    def answer(self, raw_question: str, question_type: QuestionType | str | None = None) -> AnswerResult:
         """Synchronous entry point used by CLI, FastAPI, UI, and evaluation runners."""
-        return asyncio.run(self.answer_async(raw_question))
+        return asyncio.run(self.answer_async(raw_question, question_type=question_type))
